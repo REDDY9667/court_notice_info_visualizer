@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowUp, ArrowUpRight, BookOpen, CheckCheck, ChevronDown, FileText,
-  Languages, Menu, ScanText, X,
+  Languages, LockKeyhole, Menu, ScanText, Upload, X,
 } from 'lucide-react'
 import { copy, type Language } from './copy'
-import { sample } from './notices'
+import { sample, type Notice } from './notices'
 import { Reader, SampleChoice } from './Reader'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/lora'
@@ -89,7 +89,45 @@ function App() {
   const [lang, setLang] = useState<Language>(preferredLanguage)
   const t = copy[lang]
   const [index, setIndex] = useState(0)
-  const notice = useMemo(() => sample(index), [index])
+  const example = useMemo(() => sample(index), [index])
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const [reading, setReading] = useState(false)
+  const [error, setError] = useState<keyof typeof t.errors | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const section = useRef<HTMLElement>(null)
+  const current = useRef<AbortController | null>(null)
+
+  function reset() {
+    current.current?.abort()
+    current.current = null
+    setReading(false)
+    setError(null)
+    setNotice(null)
+    setIndex(0)
+  }
+  async function open(file: File) {
+    reset()
+    const controller = new AbortController()
+    current.current = controller
+    setReading(true)
+    section.current?.focus({ preventScroll: true })
+    section.current?.scrollIntoView({ block: 'start' })
+    try {
+      const { readPdf } = await import('./pdf')
+      const result = await readPdf(file, controller.signal)
+      if (!controller.signal.aborted) setNotice(result)
+    } catch (reason) {
+      if (controller.signal.aborted) return
+      const code = reason instanceof Error ? reason.message : ''
+      setError(code === 'size' || code === 'locked' || code === 'limit' || code === 'scanned' ? code : 'invalid')
+    } finally {
+      if (!controller.signal.aborted) setReading(false)
+    }
+  }
+  useEffect(() => {
+    window.addEventListener('pagehide', reset)
+    return () => { current.current?.abort(); window.removeEventListener('pagehide', reset) }
+  }, [])
   useEffect(() => {
     document.documentElement.lang = lang
     document.title = t.brand + ' · ' + t.reader
@@ -103,18 +141,37 @@ function App() {
           <h1>{t.title}<br/>{t.emphasis}</h1>
           <p>{t.intro}</p>
           <div className="actions">
-            <a className="btn primary" href="#reader" onClick={() => setIndex(0)}><BookOpen/>{t.sample}</a>
-            <a className="btn" href="#how">{t.how}<ChevronDown/></a>
+            <button className="btn primary" onClick={() => input.current?.click()}><Upload/>{t.open}</button>
+            <input type="file" accept=".pdf,application/pdf" hidden ref={input}
+              onChange={event => {
+                const file = event.currentTarget.files?.[0]
+                event.currentTarget.value = ''
+                if (file) void open(file)
+              }} />
+            <a className="btn" href="#reader" onClick={reset}><BookOpen/>{t.sample}</a>
           </div>
+          <div className="privacy"><LockKeyhole size={15}/>{t.local}</div>
         </div>
       </section>
-      <section id="reader" className="wrap workspace" tabIndex={-1} aria-labelledby="reader-title">
+      <section ref={section} id="reader" className="wrap workspace" tabIndex={-1} aria-labelledby="reader-title">
         <div className="workspace-head">
           <h2 id="reader-title">{t.reader}</h2>
-          <span className="tag">{t.sampleTag}</span>
-          <SampleChoice lang={lang} index={index} change={setIndex}/>
+          {notice || reading || error ? <>
+            <span className="tag local">{t.localTag}</span>
+            <button className="clear" onClick={() => { reset(); section.current?.focus() }}>
+              <X size={16}/>{reading ? t.cancel : t.clear}
+            </button>
+          </> : <>
+            <span className="tag">{t.sampleTag}</span>
+            <SampleChoice lang={lang} index={index} change={setIndex}/>
+          </>}
         </div>
-        <Reader key={index} lang={lang} notice={notice}/>
+        {reading ? <p className="loading" role="status">{t.busy}</p> :
+          error ? <div className="failure"><p role="alert">{t.errors[error]}</p>
+            <button className="btn" onClick={() => input.current?.click()}>{t.open}</button>
+            <button className="btn" onClick={reset}>{t.sample}</button>
+          </div> : <Reader key={notice ? 'pdf' : index} lang={lang} notice={notice ?? example}/>}
+
       </section>
     </main>
     <Guidance lang={lang} />

@@ -1,3 +1,4 @@
+import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { Field, Language } from './copy'
 
 export type Fact = {
@@ -6,15 +7,17 @@ export type Fact = {
   line: number
   quote: string
   display?: Record<Language, string>
+  manual?: boolean
   ai?: boolean
 }
 
 export type Notice = {
+  pdf?: PDFDocumentProxy
   pages: string[][]
   facts: Fact[]
 }
 
-export const dateFields = new Set<Field>(['issue', 'hearing', 'previous', 'revised', 'update', 'otherDate', 'unclear'])
+export const dateFields = new Set<Field>(['deadline', 'issue', 'hearing', 'previous', 'revised', 'update', 'otherDate', 'unclear'])
 
 const court = 'Civil Judge, Chandigarh'
 const reference = 'DEMO / 27 / 2027'

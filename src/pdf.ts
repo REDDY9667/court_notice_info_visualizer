@@ -1,0 +1,95 @@
+import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist'
+import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import type { Fact, Notice } from './notices'
+import type { Field } from './copy'
+
+GlobalWorkerOptions.workerSrc = worker
+
+// Capture the printed value. No date conversion, deadlines or inferred hearing status.
+const labels: [Field, RegExp][] = [
+  ['hearing', /^(?:date of (?:the )?hearing|(?:next )?hearing date|hearing on|date of appearance)\s*[:–-]?\s*(.+)$/i],
+  ['issue', /^(?:notice date|issued on|date of issue|date of notice)\s*[:–-]?\s*(.+)$/i],
+  ['otherDate', /^(?:next date|dated?|order date)\s*[:–-]\s*(.+)$/i],
+  ['deadline', /^(?:response period|reply by|response due|deadline)\s*[:–-]\s*(.+)$/i],
+  ['cnr', /^CNR(?:\s*(?:No\.?|number))?\s*[:–-]?\s*([A-Z0-9]{16})$/i],
+  ['case', /^(?:case|suit|petition|appeal)\s*(?:No\.?|number|#)\s*[:–-]?\s*(.+)$/i],
+  ['court', /^(?:in the court of (?:the )?|court(?: name)?\s*[:–-]\s*)(.+)$/i],
+  ['type', /^(?:notice type|type of notice)\s*[:–-]\s*(.+)$/i],
+  ['type', /^((?:notice of|summons for|notice to)\s+.{2,70})$/i],
+  ['room', /^(?:location|venue|place of hearing|address of court)\s*[:–-]\s*(.+)$/i],
+  ['room', /^(court\s*room (?:no\.? )?.+)$/i],
+  ['time', /^(?:hearing time|time)\s*[:–-]\s*(.+)$/i],
+  ['parties', /^((?:parties|petitioner|respondent|plaintiff|defendant|applicant)\s*[:–-]\s*.+)$/i],
+  ['recipient', /^(?:to|addressee|recipient)\s*[:–-]\s*(.+)$/i],
+  ['instruction', /^(?:instructions?|direction)\s*[:–-]\s*(.+)$/i],
+  ['instruction', /^((?:you are (?:hereby )?(?:directed|required)|bring a copy|please bring)\b.+)$/i],
+]
+
+function extract(pages: string[][]) {
+  const facts: Fact[] = []
+  pages.forEach((lines, page) => lines.forEach((text, line) => {
+    if (text.length > 480 || facts.length >= 80) return
+    for (const [field, rule] of labels) {
+      const quote = rule.exec(text)?.[1]?.trim()
+      if (!quote) continue
+      facts.push({ page, line, field, quote })
+      break
+    }
+  }))
+  return facts
+}
+
+export async function readPdf(file: File, signal: AbortSignal): Promise<Notice> {
+  if (file.size > 10 * 1024 * 1024) throw Error('size')
+  if (!/\.pdf$/i.test(file.name) || !(await file.slice(0, 1024).text()).includes('%PDF-')) throw Error('invalid')
+  const data = await file.arrayBuffer()
+  signal.throwIfAborted()
+  const job = getDocument({
+    data, enableXfa: false, useWasm: false, verbosity: 0, maxImageSize: 12_000_000,
+  })
+  const release = () => { void job.destroy().catch(() => {}) }
+  signal.addEventListener('abort', release, { once: true })
+  try {
+    const pdf = await job.promise
+    if (pdf.numPages > 20) throw Error('size')
+    const pages: string[][] = []
+    let count = 0
+    for (let n = 1; n <= pdf.numPages; n++) {
+      signal.throwIfAborted()
+      const sheet = await pdf.getPage(n)
+      const items = (await sheet.getTextContent()).items
+      const lines: string[] = []
+      let text = ''
+      let lastY = 0
+      let right = 0
+      function finish() {
+        if (text.trim()) lines.push(text.trim())
+        text = ''
+        if (lines.length > 1000) throw Error('limit')
+      }
+      for (const part of items) {
+        if (!('str' in part)) continue
+        const x = part.transform[4]
+        const y = part.transform[5]
+        if (text && Math.abs(y - lastY) > Math.max(2, part.height * .5)) finish()
+        if (text && x - right > 1 && !text.endsWith(' ')) text += ' '
+        text += part.str
+        count += part.str.length
+        if (count > 150_000) throw Error('limit')
+        lastY = y
+        right = x + part.width
+        if (part.hasEOL) finish()
+      }
+      finish()
+      pages.push(lines)
+      sheet.cleanup()
+    }
+    if (pages.every(lines => !lines.length)) throw Error('scanned')
+    return { pages, pdf, facts: extract(pages) }
+  } catch (error) {
+    signal.removeEventListener('abort', release)
+    release()
+    if (error instanceof Error && error.name === 'PasswordException') throw Error('locked')
+    throw error
+  }
+}

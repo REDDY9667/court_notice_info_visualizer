@@ -1,0 +1,82 @@
+import { type Browser, expect, test } from '@playwright/test'
+
+// Print only fictional input in an isolated page, including multi-page examples.
+export async function exampleFile(browser: Browser, pages: string[]) {
+  const printer = await browser.newPage()
+  try {
+    await printer.setContent(pages.map(text => '<div style="break-before:page;white-space:pre-line">' +
+      text + '</div>').join(''))
+    const buffer = await printer.pdf()
+    return { name: 'fictional-case77.pdf', mimeType: 'application/pdf', buffer }
+  } finally {
+    await printer.close()
+  }
+}
+
+const sample = ['Notice of hearing\nCourt: Civil Judge, Sample District\nCase No. TEST-CASE-77\nRespondent: Example One',
+  'Hearing date: 20 October 2027\nVenue: Courtroom 8\nBring your copy\nOther unlabelled phrase']
+
+for (const lang of ['en','te']) {
+  test(lang + ' open a private document, label a line, check original and clear', async ({browser,page}, info) => {
+    const file = await exampleFile(browser, sample)
+    const errors: string[] = []
+    const unexpected: string[] = []
+    page.on('pageerror', e => errors.push(e.message))
+    await page.goto('/')
+    await page.getByRole('button', {name: lang === 'te' ? 'తెలుగు' : 'English', exact:true}).click()
+    page.on('request', r => {
+      if (r.method() !== 'GET' || r.postData() || !r.url().startsWith('http://127.0.0.1:5194/') ||
+        /case77|october|case-77|example%20one/i.test(r.url())) unexpected.push(r.method() + ' request')
+    })
+    const [picker] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.getByRole('button', { name: lang === 'te' ? 'నోటీసు PDF తెరవండి' : 'Open notice PDF' }).press('Enter')
+    ])
+    await picker.setFiles(file)
+    await expect(page.locator('.private')).toBeVisible()
+    await page.locator('.fact').filter({hasText:'20 October'}).press('Enter')
+    await expect(page.locator('.document mark')).toHaveText('20 October 2027')
+    await page.locator('.document .extracted button').filter({hasText:'Other unlabelled'}).press('Enter')
+    await page.locator('.assign select').selectOption('instruction')
+    await page.locator('.assign .primary').press('Enter')
+    await expect(page.locator('.document mark')).toHaveText('Other unlabelled phrase')
+    await page.locator('.fact').filter({hasText:'20 October'}).click()
+    await page.screenshot({path:info.outputPath('document.png'),fullPage:true})
+    await page.locator('.label-row button').press('Enter')
+    await expect.poll(() => page.locator('canvas').evaluate(canvas => {
+      const pixels = (canvas as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, 600, 300).data
+      return pixels.some((channel, i) => i % 4 === 0 && channel < 128 && pixels[i + 3] === 255)
+    })).toBe(true)
+    await page.keyboard.press('Escape')
+    await page.locator('.switches button').last().press('Space')
+    await expect(page.locator('.fact')).toHaveCount(1)
+    await page.locator('.clear').press('Enter')
+    await expect(page.getByText(/TEST-CASE-77|20 October/)).toHaveCount(0)
+    await expect(page.locator('.specimen').first()).toBeVisible()
+    await page.locator('input[type=file]').setInputFiles(file)
+    await expect(page.locator('.private')).toBeVisible()
+    await page.reload()
+    await expect(page.locator('.specimen').first()).toBeVisible()
+    expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(['notice-language'])
+    expect(await page.evaluate(() => Object.keys(sessionStorage))).toEqual([])
+    expect(errors).toEqual([])
+    expect(unexpected).toEqual([])
+  })
+}
+
+test('reject incorrect files, scanned pages and oversize documents without stale details', async ({page,browser}) => {
+  await page.goto('/')
+  const file = page.locator('input[type=file]')
+  await file.setInputFiles({ name: 'not.pdf', mimeType:'application/pdf', buffer: Buffer.from('fake') })
+  await expect(page.getByRole('alert')).toContainText('valid PDF')
+  await file.setInputFiles(await exampleFile(browser,['']))
+  await expect(page.getByRole('alert')).toContainText('No readable text')
+  await file.setInputFiles({ name: 'big.pdf', mimeType:'application/pdf', buffer: Buffer.alloc(10*1024*1024+1) })
+  await expect(page.getByRole('alert')).toContainText('10 MB')
+  await file.setInputFiles(await exampleFile(browser,Array(21).fill('Test')))
+  await expect(page.getByRole('alert')).toContainText('20 pages')
+  await file.setInputFiles(await exampleFile(browser,['Sample without familiar labels']))
+  await expect(page.locator('.fact-body')).toContainText('No familiar labels')
+  await expect(page.locator('.document')).toContainText('Sample without familiar labels')
+  await expect(page.locator('mark')).toHaveCount(0)
+})

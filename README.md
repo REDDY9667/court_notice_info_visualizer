@@ -2,9 +2,15 @@
 
 A court notice reader for India, with English and Telugu guidance. Compare the hearing date with its source, follow a rescheduling across two notices or try an example with an unreadable date. All samples are fictional. This project is independent of the courts.
 
+## Open a notice
+
+Choose **Open notice PDF** to read an unlocked, text-based PDF of up to 10 MB and 20 pages. PDF.js runs on the device. No PDF, file name or extracted text is sent to a server by the app. Choosing another file, clearing the reader or refreshing discards the previous selection. Only the language preference is stored.
+
+English label matching suggests details using the exact wording of the document. Select any line in the text view to label, relabel or remove a detail. The timeline follows document order for imported files. The text view can lose layout and reading order. Use **View PDF page** and check the complete original, especially if there are several dates or unreadable pages. Scans and handwriting need a text version. A missing field does not mean the information is absent. The reader never verifies authenticity, calculates deadlines or retrieves live court records.
+
 ## Run
 
-Use Node.js 24 and pnpm 11. Run `pnpm install --frozen-lockfile` and `pnpm dev`. Open the local address Vite prints. No server, account or API key is required. The language preference is saved on this device.
+Use Node.js 24 and pnpm 11. Run `pnpm install --frozen-lockfile` and `pnpm dev`. Open the local address Vite prints. No backend, account or API key is required. The language preference is saved on this device.
 
 ## Test and build
 
