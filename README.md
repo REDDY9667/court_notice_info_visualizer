@@ -4,7 +4,7 @@ An independent guide for people in India who want to understand a court notice, 
 
 ## Project status
 
-This repository contains the [working rules](AGENTS.md) for development. The first planned visitor task is to find the hearing date on a fictional notice and check it against the original wording. Offer the same guidance in English and Telugu.
+This repository contains the [development plan](DEVELOPMENT_PLAN.md) and [working rules](AGENTS.md). The first planned visitor task is to find the hearing date on a fictional notice and check it against the original wording. Offer the same guidance in English and Telugu.
 
 ## Run, test and publish
 
