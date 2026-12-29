@@ -1,17 +1,26 @@
-# Court Notice Visualizer
+# Notice Mitra · నోటీసు మిత్ర
 
-An independent guide for people in India who want to understand a court notice, find its official source and follow changes to a case.
+A court notice reader for India, with English and Telugu guidance. Compare the hearing date with its source, follow a rescheduling across two notices or try an example with an unreadable date. All samples are fictional. This project is independent of the courts.
 
-## Project status
+## Run
 
-This repository contains the [development plan](DEVELOPMENT_PLAN.md) and [working rules](AGENTS.md). The first planned visitor task is to find the hearing date on a fictional notice and check it against the original wording. Offer the same guidance in English and Telugu.
+Use Node.js 24 and pnpm 11. Run `pnpm install --frozen-lockfile` and `pnpm dev`. Open the local address Vite prints. No server, account or API key is required. The language preference is saved on this device.
 
-## Run, test and publish
+## Test and build
 
-The project is at the planning stage. There is no application, test suite, production build or deployment yet. Add the exact install, development, test, build and preview commands with the first implementation. Record the hosting destination and deployment steps when chosen.
+Install a test browser with `pnpm exec playwright install chromium` or prefix each test command with `USE_CHROME=1` to use an installed Chrome browser.
 
-Follow the [Git workflow](GIT_WORKFLOW.md). For a documentation change, check local links, review the staged diff and run `git diff --cached --check`. For a visitor-facing change, also test the task at phone and desktop widths using a keyboard in both languages. Run the automated tests and production build before merging. Repeat the task on the live site after deployment.
+```sh
+pnpm test
+pnpm build
+TEST_PREVIEW=1 pnpm test
+pnpm preview
+```
 
-## Working with notices
+The Playwright tests use port 5194. Check phone and desktop widths, English and Telugu, keyboard operation, changing sample, source highlighting, page controls and closing the enlarged notice with Escape. Use fictional inputs only.
 
-Use fictional examples. Keep personal files outside the repository. Open [eCourts Services](https://services.ecourts.gov.in/ecourtindia_v6/) for official case checks. Never ask visitors for government credentials.
+## Publish
+
+Follow the [project rules](AGENTS.md) and [Git workflow](GIT_WORKFLOW.md). Build a clean checkout of merged main with the locked dependencies and publish only the contents of `dist/` on an HTTPS static host. Check the reader again in each language on the live site. A deployment target has yet to be selected.
+
+See the [development plan](DEVELOPMENT_PLAN.md) for the broader proposed pilot and [illustration notes](ILLUSTRATION.md) for artwork provenance. Use [eCourts Services](https://services.ecourts.gov.in/ecourtindia_v6/) to check the official case record.
