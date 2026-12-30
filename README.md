@@ -20,7 +20,7 @@ Use Node.js 24 and pnpm 11. Run `pnpm install --frozen-lockfile`, `pnpm ai:setup
 
 ## Optional on-device AI
 
-Run `pnpm ai:setup` before starting Vite or building for production. The script downloads and checks the pinned [MiniLM model and tokenizer](https://huggingface.co/Xenova/all-MiniLM-L6-v2) against SHA-256 digests. These assets are ignored by Git. Vite includes them in the build. The first analysis can load about 38 MB of same-origin assets including WebAssembly. No document text is sent to a remote inference service.
+Run `pnpm ai:setup` before starting development. Production builds run this setup automatically. The script downloads and checks the pinned [MiniLM model and tokenizer](https://huggingface.co/Xenova/all-MiniLM-L6-v2) against SHA-256 digests. These assets are ignored by Git. Vite includes them in the build. The first analysis can load about 38 MB of same-origin assets including WebAssembly. No document text is sent to a remote inference service.
 
 Open an English PDF and use **Suggest labels with AI** on the target page. If the browser already has a working [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) model, the reader can use that model. Otherwise MiniLM runs inside a dedicated worker. It compares each line to example phrases using sentence embeddings and skips weak or ambiguous matches. Cancelling, changing the page or clearing the PDF terminates the worker. The similarity thresholds are heuristics, not calibrated probabilities.
 
@@ -44,6 +44,6 @@ The Playwright tests use port 5194. Check phone and desktop widths, English and 
 
 ## Publish
 
-Follow the [project rules](AGENTS.md) and [Git workflow](GIT_WORKFLOW.md). Build a clean checkout of merged main with the locked dependencies, run `pnpm ai:setup` before `pnpm build` and publish only the contents of `dist/` on an HTTPS static host. Check the reader again in each language on the live site. A deployment target has yet to be selected.
+Follow the [project rules](AGENTS.md) and [Git workflow](GIT_WORKFLOW.md). Build a clean checkout with the locked dependencies using `pnpm build` and publish only the contents of `dist/` on an HTTPS static host. The connected Vercel project builds from Git. Check the reader again in each language on the live site. For a browser-only build without downloading the model, use `NOTICE_AI=browser pnpm build`.
 
 See the [development plan](DEVELOPMENT_PLAN.md) for the broader proposed pilot and [illustration notes](ILLUSTRATION.md) for artwork provenance. Use [eCourts Services](https://services.ecourts.gov.in/ecourtindia_v6/) to check the official case record.

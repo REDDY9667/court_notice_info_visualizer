@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 
+if (process.env.NOTICE_AI === 'browser') process.exit(0)
+
 const revision = '751bff37182d3f1213fa05d7196b954e230abad9'
 const base = 'https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/' + revision + '/'
 const assets = {

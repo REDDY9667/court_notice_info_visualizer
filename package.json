@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "ai:setup": "node scripts/prepare-ai.mjs",
-    "build": "tsc --noEmit && vite build",
+    "build": "node scripts/prepare-ai.mjs && tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "playwright test"
   },
