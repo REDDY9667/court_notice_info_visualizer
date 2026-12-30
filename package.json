@@ -5,7 +5,8 @@
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "ai:setup": "node scripts/prepare-ai.mjs",
+    "build": "node scripts/prepare-ai.mjs && tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "playwright test"
   },
@@ -13,7 +14,9 @@
     "@fontsource-variable/dm-sans": "^6.0.0",
     "@fontsource-variable/lora": "^6.0.1",
     "@fontsource-variable/noto-sans-telugu": "^6.0.0",
+    "@huggingface/tokenizers": "0.3.0",
     "lucide-react": "^1.96.0",
+    "onnxruntime-web": "1.31.1",
     "pdfjs-dist": "6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

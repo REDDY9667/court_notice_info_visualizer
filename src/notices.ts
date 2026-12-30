@@ -13,6 +13,7 @@ export type Fact = {
 
 export type Notice = {
   pdf?: PDFDocumentProxy
+  demo?: 'complete' | 'failed'
   pages: string[][]
   facts: Fact[]
 }
