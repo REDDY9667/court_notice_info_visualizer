@@ -1,4 +1,7 @@
+import { existsSync } from 'node:fs'
 import { type Browser, expect, test } from '@playwright/test'
+
+const hasModel = process.env.NOTICE_AI !== 'browser' && existsSync('public/minilm/model_quantized.onnx')
 
 // Print only fictional input in an isolated page, including multi-page examples.
 export async function exampleFile(browser: Browser, pages: string[]) {
@@ -134,6 +137,7 @@ test('AI can suggest only existing source lines and never override known details
 })
 
 test('no model available and a cancelled model request leave the fallback usable', async ({page, browser}) => {
+  test.skip(hasModel, 'Run with NOTICE_AI=browser to exercise the browser-only fallback')
   const file = await exampleFile(browser, ['Court: Demo Court\nExample text'])
   await page.addInitScript(() => {
     Object.defineProperty(window, 'LanguageModel', { value: {
@@ -153,4 +157,38 @@ test('no model available and a cancelled model request leave the fallback usable
   await page.locator('input[type=file]').setInputFiles(file)
   await expect(page.locator('.assistant')).toContainText('unavailable')
   await expect(page.locator('.fact')).toHaveCount(1)
+})
+
+test('MiniLM reads an unfamiliar document locally, cancels and retries', async ({page, browser}) => {
+  test.skip(!hasModel, 'Run pnpm ai:setup before testing MiniLM')
+  const file = await exampleFile(browser, [
+    'City Civil Court, Pune\nPetition No. TEST/501/2031\nThe matter will be heard on 16 September 2031.\nVenue: Hall 8\nBring the original identity card for inspection.\nThis is a fictional example.',
+    'The matter will be heard on 23 November 2032.',
+  ])
+  // Force absence of the separate, optional browser API. MiniLM runs unmodified.
+  await page.addInitScript(() => Object.defineProperty(window, 'LanguageModel', {value: undefined}))
+  const requests: string[] = []
+  page.on('request', r => {
+    const url = new URL(r.url())
+    if (url.protocol === 'blob:') return
+    if (url.origin !== 'http://127.0.0.1:5194' || r.method() !== 'GET' || r.postData() ||
+      /2031|pune|petition|2032|fictional-case77/i.test(url.href)) requests.push('Unexpected request')
+  })
+  await page.goto('/')
+  await page.locator('input[type=file]').setInputFiles(file)
+  await expect(page.locator('.fact')).toHaveCount(2)
+  const run = page.getByRole('button', {name:'Suggest labels with AI'})
+  await run.press('Enter')
+  await page.getByRole('button', {name:'Cancel'}).press('Enter')
+  await expect(page.locator('.ai-tag')).toHaveCount(0)
+  await run.press('Enter')
+  await expect(page.locator('.ai-tag')).toHaveCount(3, {timeout:20000})
+  const rows = page.locator('.fact').filter({has:page.locator('.ai-tag')})
+  await expect(rows).toContainText([/Court .*City Civil Court, Pune/, /Date to check .*16 September 2031/, /Instruction .*identity card/])
+  await rows.nth(1).press('Enter')
+  await expect(page.locator('.document mark')).toHaveText('The matter will be heard on 16 September 2031.')
+  await expect(page.locator('.facts')).not.toContainText('2032')
+  await page.locator('.workspace-head .clear').press('Enter')
+  await expect(page.getByText(/TEST\/501|identity card/)).toHaveCount(0)
+  expect(requests).toEqual([])
 })

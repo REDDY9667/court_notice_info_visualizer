@@ -6,6 +6,7 @@ import type { Fact } from './notices'
 
 const messages = {
   en: {
+    local: 'MiniLM · About 38 MB on first use · Page {page} only. Check each suggestion.',
     run: 'Suggest labels with AI', download: 'Download model & suggest labels',
     detail: 'On this device · Page {page} only · Check every suggestion.',
     size: 'Optional. The browser may download several GB. Your text stays on this device.',
@@ -17,6 +18,7 @@ const messages = {
     empty: 'No additional labels found. Check the original for other details.',
   },
   te: {
+    local: 'MiniLM · మొదటిసారి సుమారు 38 MB · {page}వ పేజీకి మాత్రమే. సూచనలను సరిచూడండి.',
     run: 'AIతో శీర్షికలు సూచించండి', download: 'మోడల్ డౌన్‌లోడ్ చేసి శీర్షికలు సూచించండి',
     detail: 'ఈ పరికరంలోనే · {page}వ పేజీకి మాత్రమే · ప్రతి సూచనా సరిచూడండి.',
     size: 'ఇది ఐచ్ఛికం. బ్రౌజర్ కొన్ని GBలు డౌన్‌లోడ్ చేయవచ్చు. వచనం మీ పరికరంలోనే ఉంటుంది.',
@@ -45,9 +47,9 @@ export function AssistantPanel({ lang, lines, page, hasSuggestions, add }: {
     current.current = work
     setState('loading')
     try {
-      const facts = await classify(lines, page, work.signal)
+      const facts = await classify(lines, page, work.signal, ready!)
       if (work.signal.aborted) return
-      setReady('available')
+      if (ready !== 'local') setReady('available')
       if (facts.length) add(facts)
       setState('done')
     } catch {
@@ -55,7 +57,7 @@ export function AssistantPanel({ lang, lines, page, hasSuggestions, add }: {
     }
   }
   if (!ready || !lines.length) return null
-  const available = ready === 'available'
+  const available = ready === 'available' || ready === 'local'
   const reason = ready === 'unavailable' ? t.unavailable : !canAnalyse(lines) ? t.tooLong : ''
   return <div className="assistant" aria-live="polite">
     {reason || (state === 'loading' ?
@@ -63,7 +65,7 @@ export function AssistantPanel({ lang, lines, page, hasSuggestions, add }: {
       : state === 'done' && hasSuggestions ? <span>{t.done}</span> : <>
         <button onClick={run}><Sparkles size={16}/>{available ? t.run : t.download}</button>
         <span>{state === 'failed' ? t.failed : state === 'done' ? t.empty :
-          available ? t.detail.replace('{page}', String(page + 1)) : t.size}</span>
+          available ? (ready === 'local' ? t.local : t.detail).replace('{page}', String(page + 1)) : t.size}</span>
       </>)}
   </div>
 }

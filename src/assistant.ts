@@ -1,7 +1,9 @@
 import type { Fact } from './notices'
 
 // The browser API is optional. The standard reader is always available.
-export type Availability = 'available' | 'downloadable' | 'downloading' | 'unavailable'
+declare const __LOCAL_AI__: boolean
+export const localAI = __LOCAL_AI__
+export type Availability = 'local' | 'available' | 'downloadable' | 'downloading' | 'unavailable'
 type Session = {
   prompt(input: string, options: { signal: AbortSignal, responseConstraint: object }): Promise<string>
   destroy(): void
@@ -17,8 +19,11 @@ const options = {
 }
 
 export async function availability(): Promise<Availability> {
-  try { return await engine()?.availability(options) ?? 'unavailable' }
-  catch { return 'unavailable' }
+  try {
+    const status = await engine()?.availability(options)
+    if (status === 'available' || !localAI) return status ?? 'unavailable'
+  } catch { /* A local model can still run when the browser API is disabled. */ }
+  return localAI ? 'local' : 'unavailable'
 }
 
 // No model-generated text or inferred date type is accepted.
@@ -46,7 +51,24 @@ export function canAnalyse(lines: string[]) {
   return lines.length > 0 && lines.length <= 120 && lines.join(' ').length <= 6000
 }
 
-export async function classify(lines: string[], page: number, signal: AbortSignal): Promise<Fact[]> {
+function localLabels(lines: string[], signal: AbortSignal): Promise<unknown> {
+  signal.throwIfAborted()
+  const worker = new Worker(new URL('./localModel.worker.ts', import.meta.url), { type: 'module' })
+  const cancellation = AbortSignal.any([signal, AbortSignal.timeout(90_000)])
+  let cancel: () => void
+  return new Promise((resolve, reject) => {
+    cancel = () => reject(Error('Cancelled'))
+    cancellation.addEventListener('abort', cancel, { once: true })
+    worker.onmessage = event => resolve(event.data)
+    worker.onerror = () => reject(Error('Local AI unavailable'))
+    worker.postMessage({ lines, base: new URL('.', document.baseURI).href })
+  }).finally(() => {
+    cancellation.removeEventListener('abort', cancel)
+    worker.terminate()
+  })
+}
+
+async function browserLabels(lines: string[], signal: AbortSignal) {
   const model = engine()
   if (!model || !canAnalyse(lines)) throw Error('unavailable')
   const session = await model.create({ ...options, signal, initialPrompts: [{ role: 'system', content: instruction }] })
@@ -54,22 +76,28 @@ export async function classify(lines: string[], page: number, signal: AbortSigna
     signal.throwIfAborted()
     const data = JSON.stringify(lines.map((text, index) => ({ line: index + 1, text })))
     const response = await session.prompt(data, { signal, responseConstraint: schema })
-    const result = JSON.parse(response)
-    if (!Array.isArray(result?.labels)) throw Error('invalid response')
-    const facts: Fact[] = []
-    const used = new Set<number>()
-    for (const item of result.labels) {
-      if (!Number.isInteger(item?.line) || !fields.includes(item.field) || Object.keys(item).length !== 2) continue
-      const line = item.line - 1
-      const quote = lines[line]
-      if (!quote || quote.length > 480 || used.has(line)) continue
-      if (item.field === 'otherDate' && !/\d/.test(quote)) continue
-      if (item.field === 'cnr' && !/\b[A-Z0-9]{16}\b/i.test(quote)) continue
-      used.add(line)
-      facts.push({ page, line, quote, field: item.field, ai: true })
-    }
-    return facts
+    return JSON.parse(response)
   } finally {
     session.destroy()
   }
+}
+
+export async function classify(lines: string[], page: number, signal: AbortSignal, provider: Availability): Promise<Fact[]> {
+  if (!canAnalyse(lines)) throw Error('Page too long')
+  const result = provider === 'local' ? await localLabels(lines, signal) : await browserLabels(lines, signal)
+  signal.throwIfAborted()
+  if (!Array.isArray(result?.labels)) throw Error('invalid response')
+  const facts: Fact[] = []
+  const used = new Set<number>()
+  for (const item of result.labels) {
+    if (!Number.isInteger(item?.line) || !fields.includes(item.field) || Object.keys(item).length !== 2) continue
+    const line = item.line - 1
+    const quote = lines[line]
+    if (!quote || quote.length > 480 || used.has(line)) continue
+    if (item.field === 'otherDate' && !/\d/.test(quote)) continue
+    if (item.field === 'cnr' && !/\b[A-Z0-9]{16}\b/i.test(quote)) continue
+    used.add(line)
+    facts.push({ page, line, quote, field: item.field, ai: true })
+  }
+  return facts
 }

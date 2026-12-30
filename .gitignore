@@ -24,3 +24,7 @@ playwright-report/
 __pycache__/
 *.pyc
 .notice-private/
+
+# Verified local model downloads
+public/minilm/*.onnx
+public/minilm/*.json

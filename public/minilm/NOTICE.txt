@@ -1,0 +1,5 @@
+MiniLM text embeddings for Notice Mitra
+Model: sentence-transformers/all-MiniLM-L6-v2
+Quantized ONNX conversion and tokenizer: Xenova/all-MiniLM-L6-v2
+https://huggingface.co/Xenova/all-MiniLM-L6-v2/tree/751bff37182d3f1213fa05d7196b954e230abad9
+Apache License 2.0 (LICENSE.txt). Model files are unchanged.
