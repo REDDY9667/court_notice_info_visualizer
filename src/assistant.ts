@@ -51,6 +51,12 @@ export function canAnalyse(lines: string[]) {
   return lines.length > 0 && lines.length <= 120 && lines.join(' ').length <= 6000
 }
 
+// A suggestion cannot replace a manual label or a label matched directly from the document.
+export function mergeSuggestions(previous: Fact[], incoming: Fact[]) {
+  return [...previous, ...incoming.filter(f =>
+    !previous.some(p => p.page === f.page && p.line === f.line))]
+}
+
 function localLabels(lines: string[], signal: AbortSignal): Promise<unknown> {
   signal.throwIfAborted()
   const worker = new Worker(new URL('./localModel.worker.ts', import.meta.url), { type: 'module' })

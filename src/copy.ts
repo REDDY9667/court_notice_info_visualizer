@@ -1,6 +1,10 @@
 export type Language = 'en' | 'te'
 
 const en = {
+  demo: 'Try AI sample', demoTitle: 'AI sample', closeDemo: 'Close sample',
+  analysing: 'Reading a fictional summons with MiniLM on this device…',
+  demoCredit: 'Fictional summons · Telugu translations prepared for this example. Select a detail to check the English source.',
+  demoFile: 'Download sample PDF',
   aiTag: 'AI suggestion', removeAI: 'Remove all AI suggestions',
   open: 'Open notice PDF', local: 'Stays on your device · Text PDFs up to 10 MB',
   clear: 'Clear PDF', localTag: 'Private PDF', cancel: 'Cancel', busy: 'Reading your PDF on this device…',
@@ -50,7 +54,7 @@ const en = {
   ],
   questions: [
     ['What files can I open?', 'Use an unlocked PDF with selectable text, up to 10 MB and 20 pages. The reader looks for English labels. Choose any extracted line to label it yourself. Scans, photos and handwritten notices need a text version.'],
-    ['Can AI help with an unfamiliar format?', 'Where supported, open an English text PDF and choose the AI option in Key details. Your browser may need a large model download. AI suggests labels for existing lines on the current page. It can mislabel a line or miss details. Check each one against the original. You can also choose a line yourself.'],
+    ['Can AI help with an unfamiliar format?', 'Try the AI sample or choose the AI option in Key details for an English text PDF. MiniLM loads about 38 MB on first use. A browser model may need a larger download. AI suggests labels for existing lines on the current page. It can mislabel a line or miss details. Check each one against the original. You can also choose a line yourself.'],
     ['Where does my notice go?', 'Your browser reads it on this device. Clear PDF or reload the page to remove it from the reader. The file you selected stays on your device. Only your language preference is saved.'],
     ['What changes when I switch to Telugu?', 'The controls, explanations and sample details change language. The original notice stays in its source language so you can check the exact wording.'],
     ['How do I check for a changed hearing date?', 'Try the rescheduled hearing sample and choose Timeline to compare the two notices. For your case, check the latest official record on eCourts. The reader does not monitor changes.'],
@@ -61,6 +65,10 @@ const en = {
 }
 
 const te: typeof en = {
+  demo: 'AI నమూనా చూడండి', demoTitle: 'AI నమూనా', closeDemo: 'నమూనా మూసివేయండి',
+  analysing: 'ఈ పరికరంలో MiniLMతో కల్పిత సమన్లను చదువుతున్నాం…',
+  demoCredit: 'కల్పిత సమన్లు · ఈ నమూనా కోసం తెలుగు అనువాదాలు ముందే సిద్ధం చేశాం. ఇంగ్లీష్ మూలాన్ని చూడటానికి ఒక వివరాన్ని ఎంచుకోండి.',
+  demoFile: 'నమూనా PDF డౌన్‌లోడ్',
   aiTag: 'AI సూచన', removeAI: 'అన్ని AI సూచనలు తీసివేయండి',
   open: 'నోటీసు PDF తెరవండి', local: 'మీ పరికరంలోనే ఉంటుంది · 10 MB వరకు టెక్స్ట్ PDFలు',
   clear: 'PDF తొలగించండి', localTag: 'వ్యక్తిగత PDF', cancel: 'రద్దు', busy: 'మీ పరికరంలో PDF చదువుతున్నాం…',
@@ -110,7 +118,7 @@ const te: typeof en = {
   ],
   questions: [
     ['ఏ ఫైళ్లు తెరవవచ్చు?', '10 MB, 20 పేజీలకు మించని, పాస్‌వర్డ్ లేని టెక్స్ట్ PDFను వాడండి. రీడర్ ఇంగ్లీష్ శీర్షికలను గుర్తిస్తుంది. మీరే శీర్షికను జోడించడానికి ఒక పంక్తిని ఎంచుకోండి. స్కాన్‌లు, ఫొటోలు, చేతిరాత పత్రాలకు టెక్స్ట్ ప్రతి అవసరం.'],
-    ['వేరే నమూనాలో ఉన్న నోటీసుకు AI ఉపయోగపడుతుందా?', 'అనుకూలమైన పరికరాల్లో ఇంగ్లీష్ టెక్స్ట్ PDF తెరిచి ముఖ్య వివరాల్లో AI ఎంపికను వాడండి. బ్రౌజర్ పెద్ద మోడల్‌ను డౌన్‌లోడ్ చేయాల్సి రావచ్చు. AI ఈ పేజీలోని పంక్తులకు శీర్షికలు సూచిస్తుంది. పొరపాట్లు లేదా లోపాలు ఉండవచ్చు. ప్రతి సూచననూ అసలు పత్రంతో పోల్చండి. మీరే పంక్తులను ఎంచుకోవచ్చు.'],
+    ['వేరే నమూనాలో ఉన్న నోటీసుకు AI ఉపయోగపడుతుందా?', 'AI నమూనా చూడండి లేదా ఇంగ్లీష్ టెక్స్ట్ PDF తెరిచి ముఖ్య వివరాల్లో AI ఎంపికను వాడండి. మొదటిసారి MiniLM కోసం సుమారు 38 MB అవసరం. బ్రౌజర్ మోడల్‌కు మరింత డేటా అవసరం కావచ్చు. AI ఈ పేజీలోని పంక్తులకు శీర్షికలు సూచిస్తుంది. పొరపాట్లు లేదా లోపాలు ఉండవచ్చు. ప్రతి సూచననూ అసలు పత్రంతో పోల్చండి. మీరే పంక్తులను ఎంచుకోవచ్చు.'],
     ['నా నోటీసు ఎక్కడ ఉంటుంది?', 'మీ బ్రౌజర్ ఈ పరికరంలోనే చదువుతుంది. రీడర్ నుంచి తొలగించడానికి PDF తొలగించండి బటన్ నొక్కండి లేదా పేజీ మళ్లీ తెరవండి. అసలు ఫైల్ మీ వద్దే ఉంటుంది. మీరు ఎంచుకున్న భాష మాత్రమే సేవ్ అవుతుంది.'],
     ['తెలుగులోకి మార్చితే ఏమవుతుంది?', 'మెనూలు, వివరణలు, నమూనా వివరాలు తెలుగులో కనిపిస్తాయి. పదాలను సరిచూడటానికి అసలు నోటీసు అదే భాషలో ఉంటుంది.'],
     ['విచారణ తేదీ మారిందో లేదో ఎలా తెలుసుకోవాలి?', 'మారిన విచారణ తేదీ నమూనాలో తేదీల క్రమాన్ని ఎంచుకొని రెండు నోటీసులనూ పోల్చండి. మీ కేసుకు సంబంధించి ఈకోర్ట్స్‌లో తాజా వివరాలు చూడండి. ఇక్కడ మార్పులు వాటంతట అవే కనిపించవు.'],

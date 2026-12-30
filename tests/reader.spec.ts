@@ -20,7 +20,7 @@ for (const lang of ['en', 'te'] as const) {
       await page.keyboard.press('Escape')
       await expect(menu).toBeFocused()
     }
-    await page.getByRole('link', { name: te ? 'నమూనా చూడండి' : 'Try a sample' }).press('Enter')
+    await page.getByRole('link', { name: te ? 'నమూనా చూడండి' : 'Try a sample', exact: true }).press('Enter')
     await expect(page).toHaveURL(/#reader$/)
     const mark = page.locator('.document mark')
     await expect(mark).toContainText('18 March')

@@ -4,6 +4,8 @@ import {
   Clock3, FileText, Hash, Info, Landmark, ListChecks, MapPin, Maximize2, Minus,
   Plus, TextSearch, UserRound, X,
 } from 'lucide-react'
+import { mergeSuggestions } from './assistant'
+import { demoTelugu } from './demo'
 import { AssistantPanel } from './AssistantPanel'
 import { SourcePage } from './SourcePage'
 import { copy, type Field, type Language } from './copy'
@@ -84,11 +86,10 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
     assign.current?.close()
   }
   function addSuggestions(incoming: Fact[]) {
-    // Manual labels and exact matches always take priority over a model guess.
-    setFacts(previous => [...previous, ...incoming.filter(f =>
-      !previous.some(p => p.page === f.page && p.line === f.line))])
+    setFacts(previous => mergeSuggestions(previous, incoming))
   }
   function display(f: Fact) {
+    if (notice.demo && lang === 'te') return demoTelugu(f.quote)
     return f.display?.[lang] ?? f.quote
   }
   function paper() {
@@ -115,7 +116,7 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
         onClick={() => setPage(page + 1)}><ChevronRight size={18} /></button>}
     </div>
   }
-  return <div className={'reader-grid' + (pdf ? ' private' : '')}>
+  return <div className={'reader-grid' + (pdf ? ' private' : '') + (notice.demo ? ' demo' : '')}>
     {pdf && pages.some(lines => !lines.length) && <p role="alert" className="warn partial">{t.partial}</p>}
     <div className="facts">
       <div className="switches">
@@ -127,11 +128,11 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
         }}><CalendarClock size={18} />{t.dates}</button>
       </div>
       <div className="fact-body">
-        {pdf ? <p className="hint">{timeline ? t.pdfDates : t.pdfHint}</p> : <p className={review || changed ? 'warn' : 'hint'}>
+        {pdf ? <p className="hint">{timeline ? t.pdfDates : notice.demo ? t.demoCredit : t.pdfHint}</p> : <p className={review || changed ? 'warn' : 'hint'}>
           {review ? t.unclear : changed ? t.conflict : timeline ? t.dateHint : t.detailHint}
         </p>}
         {pdf && !timeline && <AssistantPanel key={page} lang={lang} page={page}
-          hasSuggestions={facts.some(f => f.ai && f.page === page)}
+          demo={notice.demo} count={facts.filter(f => f.ai && f.page === page).length}
           lines={pages[page] ?? []} add={addSuggestions}/>}
         <div className={timeline ? 'events' : ''}>
           {!rows.length && <p className="hint">{timeline ? t.none : t.noFields}</p>}
@@ -154,7 +155,7 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
           setFacts(facts.filter(f => !f.ai))
           setSelected(-1)
         }}>{t.removeAI}</button>}
-        {pdf && !timeline && missing.length > 0 && <details className="missing">
+        {pdf && !timeline && !notice.demo && missing.length > 0 && <details className="missing">
           <summary>{t.missing}<ChevronDown size={16}/></summary>
           <p>{missing.map(field => t.labels[field]).join(', ')}</p>
         </details>}
@@ -167,7 +168,8 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
         <button className="square" aria-label={t.expand} title={t.expand}
           onClick={() => { setRenderPage(false); modal.current?.showModal() }}><Maximize2 size={17} /></button>
       </div>
-      {pdf && <div className="label-row"><span>{t.addLine}</span>
+      {pdf && <div className="label-row">{notice.demo ?
+        <a href="./fictional-summons.pdf" download>{t.demoFile}</a> : <span>{t.addLine}</span>}
         <button onClick={() => { setRenderPage(true); modal.current?.showModal() }}>{t.viewPage}</button>
       </div>}
       <div ref={source} className="paper-area" role="region" aria-label={pdf ? t.extracted : t.original} tabIndex={0}>{paper()}</div>

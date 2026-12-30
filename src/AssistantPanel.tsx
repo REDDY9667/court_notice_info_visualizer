@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Sparkles } from 'lucide-react'
 import { availability, canAnalyse, classify, type Availability } from './assistant'
 import type { Language } from './copy'
-import type { Fact } from './notices'
+import type { Fact, Notice } from './notices'
 
 const messages = {
   en: {
+    report: 'MiniLM suggested {n} labels. Check each one.',
     local: 'MiniLM · About 38 MB on first use · Page {page} only. Check each suggestion.',
     run: 'Suggest labels with AI', download: 'Download model & suggest labels',
     detail: 'On this device · Page {page} only · Check every suggestion.',
@@ -18,6 +19,7 @@ const messages = {
     empty: 'No additional labels found. Check the original for other details.',
   },
   te: {
+    report: 'MiniLM ఇచ్చిన {n} సూచనలను సరిచూడండి.',
     local: 'MiniLM · మొదటిసారి సుమారు 38 MB · {page}వ పేజీకి మాత్రమే. సూచనలను సరిచూడండి.',
     run: 'AIతో శీర్షికలు సూచించండి', download: 'మోడల్ డౌన్‌లోడ్ చేసి శీర్షికలు సూచించండి',
     detail: 'ఈ పరికరంలోనే · {page}వ పేజీకి మాత్రమే · ప్రతి సూచనా సరిచూడండి.',
@@ -31,23 +33,24 @@ const messages = {
   },
 }
 
-export function AssistantPanel({ lang, lines, page, hasSuggestions, add }: {
-  lang: Language, lines: string[], page: number, hasSuggestions: boolean, add: (facts: Fact[]) => void
+export function AssistantPanel({ lang, lines, page, demo, count, add }: {
+  lang: Language, lines: string[], page: number, demo: Notice['demo'], count: number, add: (facts: Fact[]) => void
 }) {
-  const [ready, setReady] = useState<Availability>()
-  const [state, setState] = useState<'idle' | 'loading' | 'done' | 'failed'>('idle')
+  const [ready, setReady] = useState<Availability | undefined>(demo ? 'local' : undefined)
+  const [state, setState] = useState<'idle' | 'loading' | 'done' | 'failed'>(demo === 'failed' ? 'failed' : 'idle')
   const current = useRef<AbortController | null>(null)
   const t = messages[lang]
   useEffect(() => {
-    void availability().then(setReady)
+    if (!demo) void availability().then(setReady)
     return () => current.current?.abort()
-  }, [])
+  }, [demo])
   async function run() {
+    if (!ready) return
     const work = new AbortController()
     current.current = work
     setState('loading')
     try {
-      const facts = await classify(lines, page, work.signal, ready!)
+      const facts = await classify(lines, page, work.signal, ready)
       if (work.signal.aborted) return
       if (ready !== 'local') setReady('available')
       if (facts.length) add(facts)
@@ -59,10 +62,13 @@ export function AssistantPanel({ lang, lines, page, hasSuggestions, add }: {
   if (!ready || !lines.length) return null
   const available = ready === 'available' || ready === 'local'
   const reason = ready === 'unavailable' ? t.unavailable : !canAnalyse(lines) ? t.tooLong : ''
+  if (demo && count) return <div className="assistant report" role="status">
+    <Sparkles size={17}/>{t.report.replace('{n}', String(count))}
+  </div>
   return <div className="assistant" aria-live="polite">
     {reason || (state === 'loading' ?
       <><span>{t.loading}</span><button onClick={() => { current.current?.abort(); setState('idle') }}>{t.cancel}</button></>
-      : state === 'done' && hasSuggestions ? <span>{t.done}</span> : <>
+      : state === 'done' && count > 0 ? <span>{t.done}</span> : <>
         <button onClick={run}><Sparkles size={16}/>{available ? t.run : t.download}</button>
         <span>{state === 'failed' ? t.failed : state === 'done' ? t.empty :
           available ? (ready === 'local' ? t.local : t.detail).replace('{page}', String(page + 1)) : t.size}</span>

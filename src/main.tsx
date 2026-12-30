@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowUp, ArrowUpRight, BookOpen, CheckCheck, ChevronDown, FileText,
-  Languages, LockKeyhole, Menu, ScanText, Upload, X,
+  Languages, LockKeyhole, Menu, ScanText, Sparkles, Upload, X,
 } from 'lucide-react'
+import { localAI } from './assistant'
+import { runDemo } from './demo'
 import { copy, type Language } from './copy'
 import { sample, type Notice } from './notices'
 import { Reader, SampleChoice } from './Reader'
@@ -91,6 +93,7 @@ function App() {
   const [index, setIndex] = useState(0)
   const example = useMemo(() => sample(index), [index])
   const [notice, setNotice] = useState<Notice | null>(null)
+  const [demo, setDemo] = useState(false)
   const [reading, setReading] = useState(false)
   const [error, setError] = useState<keyof typeof t.errors | null>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -98,6 +101,8 @@ function App() {
   const current = useRef<AbortController | null>(null)
 
   function reset() {
+    if (location.search === '?sample=ai') history.replaceState(null, '', location.pathname + location.hash)
+    setDemo(false)
     current.current?.abort()
     current.current = null
     setReading(false)
@@ -105,8 +110,9 @@ function App() {
     setNotice(null)
     setIndex(0)
   }
-  async function open(file: File) {
-    reset()
+  async function open(file?: File) {
+    if (file) reset()
+    setDemo(!file)
     const controller = new AbortController()
     current.current = controller
     setReading(true)
@@ -114,8 +120,19 @@ function App() {
     section.current?.scrollIntoView({ block: 'start' })
     try {
       const { readPdf } = await import('./pdf')
-      const result = await readPdf(file, controller.signal)
-      if (!controller.signal.aborted) setNotice(result)
+      const signal = controller.signal
+      signal.throwIfAborted()
+      if (!file) {
+        const response = await fetch('./fictional-summons.pdf', { signal, mode: 'same-origin' })
+        if (!response.ok) throw Error('invalid')
+        const sampleFile = new File([await response.blob()], 'fictional-summons.pdf')
+        const pdf = await readPdf(sampleFile, signal)
+        const result = await runDemo(pdf, signal)
+        if (!signal.aborted) setNotice(result)
+      } else {
+        const result = await readPdf(file, signal)
+        if (!signal.aborted) setNotice(result)
+      }
     } catch (reason) {
       if (controller.signal.aborted) return
       const code = reason instanceof Error ? reason.message : ''
@@ -125,6 +142,7 @@ function App() {
     }
   }
   useEffect(() => {
+    if (localAI && location.search === '?sample=ai') void open()
     window.addEventListener('pagehide', reset)
     return () => { current.current?.abort(); window.removeEventListener('pagehide', reset) }
   }, [])
@@ -157,16 +175,21 @@ function App() {
         <div className="workspace-head">
           <h2 id="reader-title">{t.reader}</h2>
           {notice || reading || error ? <>
-            <span className="tag local">{t.localTag}</span>
+            <span className={demo ? 'tag' : 'tag local'}>{demo ? t.demoTitle : t.localTag}</span>
+            {demo && <div className="languages demo-languages" role="group" aria-label={t.language}>
+              <button lang="en" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>English</button>
+              <button lang="te" aria-pressed={lang === 'te'} onClick={() => setLang('te')}>తెలుగు</button>
+            </div>}
             <button className="clear" onClick={() => { reset(); section.current?.focus() }}>
-              <X size={16}/>{reading ? t.cancel : t.clear}
+              <X size={16}/>{reading ? t.cancel : demo ? t.closeDemo : t.clear}
             </button>
           </> : <>
             <span className="tag">{t.sampleTag}</span>
             <SampleChoice lang={lang} index={index} change={setIndex}/>
+            {localAI && <a href="?sample=ai#reader" className="try-ai"><Sparkles size={16}/>{t.demo}</a>}
           </>}
         </div>
-        {reading ? <p className="loading" role="status">{t.busy}</p> :
+        {reading ? <p className="loading" role="status">{demo ? t.analysing : t.busy}</p> :
           error ? <div className="failure"><p role="alert">{t.errors[error]}</p>
             <button className="btn" onClick={() => input.current?.click()}>{t.open}</button>
             <button className="btn" onClick={reset}>{t.sample}</button>

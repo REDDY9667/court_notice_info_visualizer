@@ -2,6 +2,12 @@
 
 A court notice reader for India, with English and Telugu guidance. Compare the hearing date with its source, follow a rescheduling across two notices or try an example with an unreadable date. All samples are fictional. This project is independent of the courts.
 
+## Try the bilingual AI sample
+
+After setup, select **Try AI sample** or open `/?sample=ai#reader`. The reader opens the [fictional summons](public/fictional-summons.pdf) through PDF.js, extracts explicit fields and runs the local model on the page. No model results are saved. Compare the marked suggestions with the PDF text, switch languages in the reader and select **Timeline**. Telugu display translations for this example were prepared in advance and matched against exact source quotes after classification. They are never used as model inputs. Personal PDFs retain their source wording in either language.
+
+[English view](docs/ai-reader-en.png) · [తెలుగు](docs/ai-reader-te.png)
+
 ## Open a notice
 
 Choose **Open notice PDF** to read an unlocked, text-based PDF of up to 10 MB and 20 pages. PDF.js runs on the device. No PDF, file name or extracted text is sent to a server by the app. Choosing another file, clearing the reader or refreshing discards the previous selection. Only the language preference is stored.
@@ -27,10 +33,10 @@ The model receives only the current page as numbered lines after a click. It can
 Install a test browser with `pnpm exec playwright install chromium` or prefix each test command with `USE_CHROME=1` to use an installed Chrome browser.
 
 ```sh
-pnpm test --workers=2
+pnpm test --workers=2 --grep-invert 'no model'
 NOTICE_AI=browser pnpm test -g 'no model'
 pnpm build
-TEST_PREVIEW=1 pnpm test
+TEST_PREVIEW=1 pnpm test --workers=2 --grep-invert 'no model'
 pnpm preview
 ```
 
