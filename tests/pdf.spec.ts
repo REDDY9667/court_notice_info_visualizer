@@ -80,3 +80,66 @@ test('reject incorrect files, scanned pages and oversize documents without stale
   await expect(page.locator('.document')).toContainText('Sample without familiar labels')
   await expect(page.locator('mark')).toHaveCount(0)
 })
+
+test('AI can suggest only existing source lines and never override known details', async ({page,browser}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'LanguageModel', { value: {
+      availability: async () => 'available',
+      create: async () => ({
+        prompt: async (input: string) => {
+          if (input.includes('PRIVATE SECOND PAGE')) throw Error('Wrong page')
+          return JSON.stringify({ labels: [
+            { line: 1, field: 'otherDate' },
+            { line: 2, field: 'room' },
+            { line: 3, field: 'unknown' },
+            { line: 3, field: 'otherDate', value: '12 April 2099' },
+            { line: 991, field: 'case' },
+            { line: 4, field: 'otherDate' },
+          ] })
+        },
+        destroy() {},
+      }),
+    }})
+  })
+  await page.goto('/')
+  const file = await exampleFile(browser, ['Case No. DEMO-88\nMeet at the east entrance\nNo additional dates\nReturn on 7 July 2027','PRIVATE SECOND PAGE'])
+  await page.locator('input[type=file]').setInputFiles(file)
+  await expect(page.locator('.ai-tag')).toHaveCount(0)
+  await page.getByRole('button',{name:'Suggest labels with AI'}).press('Enter')
+  await expect(page.locator('.ai-tag')).toHaveCount(2)
+  await expect(page.locator('.fact').first()).toContainText('Case number')
+  await expect(page.locator('body')).not.toContainText('2099')
+  await page.locator('.fact').filter({hasText:'east entrance'}).press('Enter')
+  await expect(page.locator('.document mark')).toHaveText('Meet at the east entrance')
+  await page.getByRole('button',{name:'తెలుగు',exact:true}).click()
+  await page.locator('.switches button').last().click()
+  await expect(page.locator('.fact')).toHaveCount(1)
+  await expect(page.locator('.fact')).toContainText('తనిఖీ చేయాల్సిన తేదీ')
+  await page.locator('.switches button').first().click()
+  await page.getByRole('button',{name:'అన్ని AI సూచనలు తీసివేయండి'}).click()
+  await expect(page.locator('.fact')).toHaveCount(1)
+  await expect(page.locator('.ai-tag')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'AIతో శీర్షికలు సూచించండి' })).toBeVisible()
+})
+
+test('no model available and a cancelled model request leave the fallback usable', async ({page, browser}) => {
+  const file = await exampleFile(browser, ['Court: Demo Court\nExample text'])
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'LanguageModel', { value: {
+      availability: async () => 'downloadable',
+      create: async ({signal}: {signal:AbortSignal}) =>
+        new Promise((_, reject) => signal.addEventListener('abort', () => reject(Error('cancelled')))),
+    }, configurable:true })
+  })
+  await page.goto('/')
+  await page.locator('input[type=file]').setInputFiles(file)
+  await expect(page.locator('.assistant')).toContainText('several GB')
+  await page.getByRole('button',{name:'Download model & suggest labels'}).click()
+  await page.getByRole('button',{name:'Cancel'}).click()
+  await expect(page.locator('.fact')).toHaveCount(1)
+  await page.locator('.workspace-head .clear').click()
+  await page.evaluate(() => Object.defineProperty(window, 'LanguageModel', {value:undefined}))
+  await page.locator('input[type=file]').setInputFiles(file)
+  await expect(page.locator('.assistant')).toContainText('unavailable')
+  await expect(page.locator('.fact')).toHaveCount(1)
+})

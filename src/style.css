@@ -272,3 +272,8 @@ h1:lang(te) { font-size: clamp(40px,3.65vw,60px); font-weight: 710 }
   .actions .btn:lang(te) { font-size: 12px }
   .actions .btn:lang(te) svg { width: 15px }
 }
+
+.assistant { margin: 0 0 16px; padding: 10px 12px; color: #415671; background: #f1f5fc; font-size: 13px; border-radius: 8px }
+.assistant button { display: flex; gap: 7px; align-items: center; font-weight: 650; color: var(--blue); margin-block: 3px; min-height: 32px; text-align: left }
+.assistant button:hover { text-decoration: underline }
+.ai-tag { display: inline-block; font-size: 12px; margin-left: 8px; padding: 2px 5px; border-radius: 4px; color: #624611; background: #fff0cc }

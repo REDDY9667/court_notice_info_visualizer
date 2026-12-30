@@ -4,6 +4,7 @@ import {
   Clock3, FileText, Hash, Info, Landmark, ListChecks, MapPin, Maximize2, Minus,
   Plus, TextSearch, UserRound, X,
 } from 'lucide-react'
+import { AssistantPanel } from './AssistantPanel'
 import { SourcePage } from './SourcePage'
 import { copy, type Field, type Language } from './copy'
 import { dateFields, type Fact, type Notice } from './notices'
@@ -82,6 +83,11 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
     setTimeline(false)
     assign.current?.close()
   }
+  function addSuggestions(incoming: Fact[]) {
+    // Manual labels and exact matches always take priority over a model guess.
+    setFacts(previous => [...previous, ...incoming.filter(f =>
+      !previous.some(p => p.page === f.page && p.line === f.line))])
+  }
   function display(f: Fact) {
     return f.display?.[lang] ?? f.quote
   }
@@ -124,6 +130,9 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
         {pdf ? <p className="hint">{timeline ? t.pdfDates : t.pdfHint}</p> : <p className={review || changed ? 'warn' : 'hint'}>
           {review ? t.unclear : changed ? t.conflict : timeline ? t.dateHint : t.detailHint}
         </p>}
+        {pdf && !timeline && <AssistantPanel key={page} lang={lang} page={page}
+          hasSuggestions={facts.some(f => f.ai && f.page === page)}
+          lines={pages[page] ?? []} add={addSuggestions}/>}
         <div className={timeline ? 'events' : ''}>
           {!rows.length && <p className="hint">{timeline ? t.none : t.noFields}</p>}
           {rows.map(({ fact, i }) => {
@@ -133,7 +142,7 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
               onClick={() => choose(i)}>
               <span className="field-icon"><Icon size={19} /></span>
               <span className="value">
-                <span>{t.labels[fact.field]}{pdf && ' · ' + t.page + ' ' + (fact.page + 1)}{fact.manual && ' · ' + t.manual}</span>
+                <span>{t.labels[fact.field]}{pdf && ' · ' + t.page + ' ' + (fact.page + 1)}{fact.manual && ' · ' + t.manual}{fact.ai && <span className="ai-tag">{t.aiTag}</span>}</span>
                 <strong>{display(fact)}</strong>
                 {focused && <span className="inline-quote" lang="en">“{fact.quote}”</span>}
               </span>
@@ -141,6 +150,10 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
             </button>
           })}
         </div>
+        {pdf && !timeline && facts.some(f => f.ai) && <button className="clear" onClick={() => {
+          setFacts(facts.filter(f => !f.ai))
+          setSelected(-1)
+        }}>{t.removeAI}</button>}
         {pdf && !timeline && missing.length > 0 && <details className="missing">
           <summary>{t.missing}<ChevronDown size={16}/></summary>
           <p>{missing.map(field => t.labels[field]).join(', ')}</p>

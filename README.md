@@ -12,6 +12,12 @@ English label matching suggests details using the exact wording of the document.
 
 Use Node.js 24 and pnpm 11. Run `pnpm install --frozen-lockfile` and `pnpm dev`. Open the local address Vite prints. No backend, account or API key is required. The language preference is saved on this device.
 
+## Optional on-device AI
+
+On a compatible browser with the [Prompt API](https://developer.chrome.com/docs/ai/prompt-api), open an English PDF, select the target page and use the AI action under Key details. If the model needs a download, the button says so. The feature requires a secure context such as HTTPS or localhost. There is no cloud fallback and no API key.
+
+The model receives only the current page as numbered lines after a click. It can return a category and line number. The reader uses the exact source line, skips unknown categories and invalid references, protects existing labels and marks suggestions for review. AI dates stay under “Date to check”. Labels can be wrong or incomplete. Change them by selecting a line, or remove all AI suggestions. Pages over 120 lines or 6,000 characters use the standard reader. Test fixtures simulate the model interface to verify the handling of invalid output and unavailable models independently of device support.
+
 ## Test and build
 
 Install a test browser with `pnpm exec playwright install chromium` or prefix each test command with `USE_CHROME=1` to use an installed Chrome browser.
