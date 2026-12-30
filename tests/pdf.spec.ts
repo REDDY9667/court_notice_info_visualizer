@@ -67,15 +67,15 @@ for (const lang of ['en','te']) {
   })
 }
 
-test('reject incorrect files, scanned pages and oversize documents without stale details', async ({page,browser}) => {
+test('reject incorrect files, blank pages and oversize documents without stale details', async ({page,browser}) => {
   await page.goto('/')
   const file = page.locator('input[type=file]')
   await file.setInputFiles({ name: 'not.pdf', mimeType:'application/pdf', buffer: Buffer.from('fake') })
   await expect(page.getByRole('alert')).toContainText('valid PDF')
   await file.setInputFiles(await exampleFile(browser,['']))
   await expect(page.getByRole('alert')).toContainText('No readable text')
-  await file.setInputFiles({ name: 'big.pdf', mimeType:'application/pdf', buffer: Buffer.alloc(10*1024*1024+1) })
-  await expect(page.getByRole('alert')).toContainText('10 MB')
+  await file.setInputFiles({ name: 'big.pdf', mimeType:'application/pdf', buffer: Buffer.alloc(25*1024*1024+1) })
+  await expect(page.getByRole('alert')).toContainText('25 MB')
   await file.setInputFiles(await exampleFile(browser,Array(21).fill('Test')))
   await expect(page.getByRole('alert')).toContainText('20 pages')
   await file.setInputFiles(await exampleFile(browser,['Sample without familiar labels']))

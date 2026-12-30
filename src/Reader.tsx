@@ -49,6 +49,7 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
   const source = useRef<HTMLDivElement>(null)
   const { pages, pdf } = notice
   const [facts, setFacts] = useState(notice.facts)
+  const [scanView, setScanView] = useState(false)
   const [renderPage, setRenderPage] = useState(false)
   const [lineIndex, setLineIndex] = useState(0)
   const [label, setLabel] = useState<Field>('hearing')
@@ -56,6 +57,8 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
   const missing = template.slice(0, 10).filter(key => !facts.some(f => f.field === key))
   const active = facts[selected]
   const [page, setPage] = useState(active?.page ?? 0)
+  const scan = notice.scans?.[page]
+  const region = active?.page === page ? scan?.[active.line]?.box : undefined
   const changed = facts.some(f => f.field === 'revised')
   const review = facts.some(f => f.field === 'unclear')
   const rows = facts.map((fact, i) => ({ fact, i })).filter(({ fact }) =>
@@ -75,7 +78,7 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
     if (!panel) return
     panel.scrollTop = mark ? mark.getBoundingClientRect().top - panel.getBoundingClientRect().top
       + panel.scrollTop - panel.clientHeight * .4 : 0
-  }, [page, selected])
+  }, [page, selected, scanView])
   function addLabel() {
     const quote = pages[page]?.[lineIndex]
     if (!quote) return
@@ -95,11 +98,12 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
   function paper() {
     if (pdf) return <article className="sheet extracted" lang="und">
       {!pages[page]?.length && <p lang={lang}>{t.blank}</p>}
-      {pages[page]?.map((line, i) => <button key={i} onClick={() => {
+      {pages[page]?.map((line, i) => <button key={i}
+        className={(scan?.[i]?.confidence ?? 100) < 75 ? 'uncertain' : undefined} onClick={() => {
         setLineIndex(i)
         setLabel(facts.find(f => f.line === i && f.page === page)?.field ?? missing[0] ?? 'otherDate')
         assign.current?.showModal()
-      }}>{active?.page === page && active.line === i ? highlight(line, active.quote) : line}</button>)}
+      }}>{(scan?.[i]?.confidence ?? 100) < 75 && <span className="sr">{t.uncertain} </span>}{active?.page === page && active.line === i ? highlight(line, active.quote) : line}</button>)}
     </article>
     return <article lang="en" className="sheet specimen">
       {pages[page]?.map((line, i) => <p key={i}>
@@ -117,7 +121,8 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
     </div>
   }
   return <div className={'reader-grid' + (pdf ? ' private' : '') + (notice.demo ? ' demo' : '')}>
-    {pdf && pages.some(lines => !lines.length) && <p role="alert" className="warn partial">{t.partial}</p>}
+    {notice.ocrFailed ? <p role="alert" className="warn partial">{t.errors.ocr}</p> :
+      pdf && pages.some(lines => !lines.length) && <p role="alert" className="warn partial">{t.partial}</p>}
     <div className="facts">
       <div className="switches">
         <button aria-pressed={!timeline} onClick={() => setTimeline(false)}>
@@ -163,16 +168,24 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
     </div>
     <div className="document">
       <div className="tools">
-        <h3><FileText size={18} />{pdf ? t.extracted : t.original}</h3>
+        <h3><FileText size={18} />{scan ? t.scan : pdf ? t.extracted : t.original}</h3>
         {pagination()}
         <button className="square" aria-label={t.expand} title={t.expand}
-          onClick={() => { setRenderPage(false); modal.current?.showModal() }}><Maximize2 size={17} /></button>
+          onClick={() => { setRenderPage(!!scan && scanView); modal.current?.showModal() }}><Maximize2 size={17} /></button>
       </div>
+      {scan && <div className="ocr-bar">
+        <div><button aria-pressed={!scanView} onClick={() => setScanView(false)}>{t.scanText}</button>
+          <button aria-pressed={scanView} onClick={() => setScanView(true)}>{t.original}</button></div>
+        <p>{t.ocrReview}</p>
+      </div>}
       {pdf && <div className="label-row">{notice.demo ?
-        <a href="./fictional-summons.pdf" download>{t.demoFile}</a> : <span>{t.addLine}</span>}
+        <a href="./fictional-summons.pdf" download>{t.demoFile}</a> : <span>{scan && scanView ? t.detailHint : t.addLine}</span>}
         <button onClick={() => { setRenderPage(true); modal.current?.showModal() }}>{t.viewPage}</button>
       </div>}
-      <div ref={source} className="paper-area" role="region" aria-label={pdf ? t.extracted : t.original} tabIndex={0}>{paper()}</div>
+      <div ref={source} className="paper-area" role="region" aria-label={pdf ? t.extracted : t.original} tabIndex={0}>
+        {pdf && scan && scanView ? <SourcePage key={page} pdf={pdf} page={page} region={region}
+          label={t.page + ' ' + (page + 1)} failure={t.renderError}/> : paper()}
+      </div>
       <div className="sr" aria-live="polite">
         {t.page} {page + 1} {active?.page === page && active.quote}
       </div>
@@ -208,7 +221,7 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
       </div>
       <div className="paper-area" key={page} tabIndex={0} style={{ fontSize: 20 * zoom }}>
         {pdf && renderPage ? <div style={{ width: zoom * 100 + '%' }}>
-          <SourcePage pdf={pdf} page={page} failure={t.renderError} label={t.page + ' ' + (page + 1)}/>
+          <SourcePage pdf={pdf} page={page} region={region} failure={t.renderError} label={t.page + ' ' + (page + 1)}/>
         </div> : paper()}
       </div>
     </dialog>

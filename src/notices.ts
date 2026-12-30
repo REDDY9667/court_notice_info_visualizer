@@ -1,3 +1,4 @@
+import type { ScanLine } from './ocr'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { Field, Language } from './copy'
 
@@ -13,6 +14,8 @@ export type Fact = {
 
 export type Notice = {
   pdf?: PDFDocumentProxy
+  scans?: Record<number, ScanLine[]>
+  ocrFailed?: boolean
   demo?: 'complete' | 'failed'
   pages: string[][]
   facts: Fact[]

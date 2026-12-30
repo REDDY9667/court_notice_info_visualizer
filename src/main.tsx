@@ -4,6 +4,7 @@ import {
   ArrowUp, ArrowUpRight, BookOpen, CheckCheck, ChevronDown, FileText,
   Languages, LockKeyhole, Menu, ScanText, Sparkles, Upload, X,
 } from 'lucide-react'
+import type { Progress } from './ocr'
 import { localAI } from './assistant'
 import { runDemo } from './demo'
 import { copy, type Language } from './copy'
@@ -94,6 +95,7 @@ function App() {
   const example = useMemo(() => sample(index), [index])
   const [notice, setNotice] = useState<Notice | null>(null)
   const [demo, setDemo] = useState(false)
+  const [progress, setProgress] = useState<Progress>()
   const [reading, setReading] = useState(false)
   const [error, setError] = useState<keyof typeof t.errors | null>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -106,6 +108,7 @@ function App() {
     current.current?.abort()
     current.current = null
     setReading(false)
+    setProgress(undefined)
     setError(null)
     setNotice(null)
     setIndex(0)
@@ -130,13 +133,13 @@ function App() {
         const result = await runDemo(pdf, signal)
         if (!signal.aborted) setNotice(result)
       } else {
-        const result = await readPdf(file, signal)
+        const result = await readPdf(file, signal, info => { if (!signal.aborted) setProgress(info) })
         if (!signal.aborted) setNotice(result)
       }
     } catch (reason) {
       if (controller.signal.aborted) return
       const code = reason instanceof Error ? reason.message : ''
-      setError(code === 'size' || code === 'locked' || code === 'limit' || code === 'scanned' ? code : 'invalid')
+      setError(code === 'size' || code === 'locked' || code === 'limit' || code === 'scanned' || code === 'ocr' ? code : 'invalid')
     } finally {
       if (!controller.signal.aborted) setReading(false)
     }
@@ -189,7 +192,11 @@ function App() {
             {localAI && <a href="?sample=ai#reader" className="try-ai"><Sparkles size={16}/>{t.demo}</a>}
           </>}
         </div>
-        {reading ? <p className="loading" role="status">{demo ? t.analysing : t.busy}</p> :
+        {reading ? <div className="loading" role="status">{progress ? <>
+          <strong>{t.recognising} · {t.page} {progress.page} / {progress.total}</strong>
+          <progress aria-label={t.recognising} value={progress.page - 1 + progress.fraction} max={progress.total} />
+          <p>{t.ocrWait}</p>
+        </> : demo ? t.analysing : t.busy}</div> :
           error ? <div className="failure"><p role="alert">{t.errors[error]}</p>
             <button className="btn" onClick={() => input.current?.click()}>{t.open}</button>
             <button className="btn" onClick={reset}>{t.sample}</button>

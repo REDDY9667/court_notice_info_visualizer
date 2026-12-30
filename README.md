@@ -10,9 +10,15 @@ After setup, select **Try AI sample** or open `/?sample=ai#reader`. The reader o
 
 ## Open a notice
 
-Choose **Open notice PDF** to read an unlocked, text-based PDF of up to 10 MB and 20 pages. PDF.js runs on the device. No PDF, file name or extracted text is sent to a server by the app. Choosing another file, clearing the reader or refreshing discards the previous selection. Only the language preference is stored.
+Choose **Open notice PDF** to read an unlocked text or scanned PDF of up to 25 MB and 20 pages. PDF.js runs on the device. No PDF, file name or extracted text is sent to a server by the app. Choosing another file, clearing the reader or refreshing discards the previous selection. Only the language preference is stored.
 
-English label matching suggests details using the exact wording of the document. Select any line in the text view to label, relabel or remove a detail. The timeline follows document order for imported files. The text view can lose layout and reading order. Use **View PDF page** and check the complete original, especially if there are several dates or unreadable pages. Scans and handwriting need a text version. A missing field does not mean the information is absent. The reader never verifies authenticity, calculates deadlines or retrieves live court records.
+English label matching suggests details using the exact wording of the document. Select any line in the text view to label, relabel or remove a detail. The timeline follows document order for imported files. The text view can lose layout and reading order. Use **View PDF page** and check the complete original, especially if there are several dates or unreadable pages. Handwriting is unreliable. A missing field does not mean the information is absent. The reader never verifies authenticity, calculates deadlines or retrieves live court records.
+
+## Scanned documents
+
+Pages with images and little or no selectable text are rendered one at a time at up to 2400 pixels on the longer side. [Tesseract.js](https://github.com/naptha/tesseract.js) recognises printed English and Telugu. The dev and build scripts copy the pinned worker, WebAssembly cores and language data to the app origin. OCR loads about 8 MB of assets on demand. Cancelling stops the recognition job.
+
+Select **Original notice** on a scanned page to check a detail against its highlighted image region. Dotted underlines indicate low OCR confidence. High-confidence text can still be wrong. Review all pages, especially rotated, blurry or multi-column pages. Text hidden inside images on pages with a substantial text layer may be missed.
 
 ## Run
 
