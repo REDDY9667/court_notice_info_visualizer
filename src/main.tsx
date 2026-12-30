@@ -179,7 +179,7 @@ function App() {
           <h2 id="reader-title">{t.reader}</h2>
           {notice || reading || error ? <>
             <span className={demo ? 'tag' : 'tag local'}>{demo ? t.demoTitle : t.localTag}</span>
-            {demo && <div className="languages demo-languages" role="group" aria-label={t.language}>
+            {(demo || !!Object.keys(notice?.scans ?? {}).length) && <div className="languages demo-languages" role="group" aria-label={t.language}>
               <button lang="en" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>English</button>
               <button lang="te" aria-pressed={lang === 'te'} onClick={() => setLang('te')}>తెలుగు</button>
             </div>}

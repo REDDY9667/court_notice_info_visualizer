@@ -318,3 +318,16 @@ h1:lang(te) { font-size: clamp(40px,3.65vw,60px); font-weight: 710 }
 .source-image { position: relative }
 .source-image canvas { width: 100%; height: auto; display: block }
 .scan-mark { position: absolute; background: #ffd23e7a; outline: 2px solid #d99312; mix-blend-mode: multiply; pointer-events: none }
+
+.scan-overview { grid-column: 1/-1; background: #f4f8fe; border-bottom: 1px solid var(--rule); padding: 15px 20px; font-size: 14px }
+.summary-line, .summary-line span:first-child, .plots, .plots > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px }
+.summary-line { color: var(--muted) }
+.summary-line span:first-child { color: #106555; gap: 6px; font-weight: 640 }
+.plots { gap: 16px; margin-top: 12px }
+.plots > div { flex: 1 1 300px }
+.plots button { flex: 1 1 129px; padding: 9px 12px; background: white; border: 1px solid var(--rule); border-radius: 9px; text-align: left; font-size: 13px; display: flex; flex-wrap: wrap; gap: 7px; justify-content: space-between; align-items: center }
+.plots button > span:first-child { font-size: 15px; font-weight: 680 }
+.plots button:is([aria-pressed=true],:hover) { background: #e9f2ff; border-color: #759de1 }
+.area-bar { width: 100%; border-radius: 5px; height: 5px; background: #ebeff5; overflow: hidden }
+.area-bar span { display: block; height: 100%; background: #2663b3; border-radius: 5px }
+@media(max-width:760px) { .scan-overview { padding: 12px; font-size: 13px } .plots { gap: 8px } .plots button { flex-basis: 115px; padding: 7px 9px } }

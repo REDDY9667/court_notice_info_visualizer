@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  CalendarDays, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, CircleAlert,
+  CheckCircle, CalendarDays, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, CircleAlert,
   Clock3, FileText, Hash, Info, Landmark, ListChecks, MapPin, Maximize2, Minus,
   Plus, TextSearch, UserRound, X,
 } from 'lucide-react'
@@ -12,6 +12,8 @@ import { copy, type Field, type Language } from './copy'
 import { dateFields, type Fact, type Notice } from './notices'
 
 const icons = {
+  seat: MapPin, caveator: UserRound, respondent: UserRound, provision: Landmark, filed: CalendarDays,
+  plot: MapPin, agreement: FileText, sale: FileText, request: ListChecks, counsel: UserRound,
   type: FileText, cnr: Hash, parties: UserRound, deadline: Clock3,
   hearing: CalendarDays, issue: FileText, update: FileText, revised: CalendarDays,
   previous: CalendarDays, court: Landmark, room: MapPin, case: Hash, instruction: ListChecks,
@@ -38,7 +40,8 @@ function highlight(text: string, quote: string) {
 }
 
 const template: Field[] = ['type', 'court', 'case', 'cnr', 'parties', 'recipient', 'hearing',
-  'time', 'room', 'instruction', 'issue', 'deadline', 'otherDate']
+  'time', 'room', 'instruction', 'issue', 'deadline', 'otherDate', 'seat', 'caveator', 'respondent', 'provision', 'filed',
+  'plot', 'sale', 'agreement', 'request', 'counsel']
 
 export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
   const t = copy[lang]
@@ -58,12 +61,22 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
   const active = facts[selected]
   const [page, setPage] = useState(active?.page ?? 0)
   const scan = notice.scans?.[page]
-  const region = active?.page === page ? scan?.[active.line]?.box : undefined
+  const scanCount = Object.keys(notice.scans ?? {}).length
+  const first = active?.page === page ? scan?.[active.line]?.box : undefined
+  const last = active?.through !== undefined ? scan?.[active.through]?.box : undefined
+  const region = first && last ? { left: Math.min(first.left,last.left), top: first.top,
+    width: Math.max(last.left + last.width,first.left + first.width) - Math.min(first.left,last.left),
+    height: last.top + last.height - first.top } : first
+  const plots = facts.filter(f => f.plot)
+  const maxArea = Math.max(1, ...plots.map(f => f.plot!.area))
+  const isCaveat = facts.some(f => f.field === 'type' && /^caveat/i.test(f.quote))
   const changed = facts.some(f => f.field === 'revised')
   const review = facts.some(f => f.field === 'unclear')
   const rows = facts.map((fact, i) => ({ fact, i })).filter(({ fact }) =>
     !timeline || dateFields.has(fact.field))
-  if (timeline && pdf) rows.sort((a, b) => a.fact.page - b.fact.page || a.fact.line - b.fact.line)
+  const chronological = !!scanCount && timeline && rows.length > 0 && rows.every(r => r.fact.stamp !== undefined)
+  if (chronological) rows.sort((a,b) => a.fact.stamp! - b.fact.stamp!)
+  else if (timeline && pdf) rows.sort((a, b) => a.fact.page - b.fact.page || a.fact.line - b.fact.line)
   if (timeline && changed) rows.sort((a, b) => {
     const order = ['issue', 'update', 'previous', 'revised']
     return order.indexOf(a.fact.field) - order.indexOf(b.fact.field)
@@ -78,7 +91,7 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
     if (!panel) return
     panel.scrollTop = mark ? mark.getBoundingClientRect().top - panel.getBoundingClientRect().top
       + panel.scrollTop - panel.clientHeight * .4 : 0
-  }, [page, selected, scanView])
+  }, [page, selected, scanView, lang])
   function addLabel() {
     const quote = pages[page]?.[lineIndex]
     if (!quote) return
@@ -103,7 +116,8 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
         setLineIndex(i)
         setLabel(facts.find(f => f.line === i && f.page === page)?.field ?? missing[0] ?? 'otherDate')
         assign.current?.showModal()
-      }}>{(scan?.[i]?.confidence ?? 100) < 75 && <span className="sr">{t.uncertain} </span>}{active?.page === page && active.line === i ? highlight(line, active.quote) : line}</button>)}
+      }}>{(scan?.[i]?.confidence ?? 100) < 75 && <span className="sr">{t.uncertain} </span>}{active?.page === page && active.line === i ? highlight(line, active.quote)
+        : active?.page === page && active.line < i && i <= (active.through ?? -1) ? <mark>{line}</mark> : line}</button>)}
     </article>
     return <article lang="en" className="sheet specimen">
       {pages[page]?.map((line, i) => <p key={i}>
@@ -123,6 +137,18 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
   return <div className={'reader-grid' + (pdf ? ' private' : '') + (notice.demo ? ' demo' : '')}>
     {notice.ocrFailed ? <p role="alert" className="warn partial">{t.errors.ocr}</p> :
       pdf && pages.some(lines => !lines.length) && <p role="alert" className="warn partial">{t.partial}</p>}
+    {!!scanCount && <div className="scan-overview">
+      <div className="summary-line"><span><CheckCircle size={16}/>{t.scannedPages} · {scanCount} / {pages.length}</span>
+        <span>{isCaveat ? t.caveatHint : t.scanHint}</span></div>
+      {plots.length > 0 && <section className="plots" aria-label={t.plotTitle}>
+        <strong>{t.plotTitle}</strong>
+        <div>{plots.map((fact,i) => <button key={i} aria-pressed={active === fact && page === fact.page}
+          onClick={() => { setTimeline(false); choose(facts.indexOf(fact)) }}>
+          <span>{fact.plot!.id}</span><span>{fact.plot!.area} {t.plotUnit}</span>
+          <span className="area-bar"><span style={{width: (fact.plot!.area / maxArea * 100) + '%'}}/></span>
+        </button>)}</div>
+      </section>}
+    </div>}
     <div className="facts">
       <div className="switches">
         <button aria-pressed={!timeline} onClick={() => setTimeline(false)}>
@@ -133,7 +159,7 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
         }}><CalendarClock size={18} />{t.dates}</button>
       </div>
       <div className="fact-body">
-        {pdf ? <p className="hint">{timeline ? t.pdfDates : notice.demo ? t.demoCredit : t.pdfHint}</p> : <p className={review || changed ? 'warn' : 'hint'}>
+        {pdf ? <p className="hint">{timeline ? chronological ? t.scanDates : t.pdfDates : notice.demo ? t.demoCredit : scanCount ? t.detailHint : t.pdfHint}</p> : <p className={review || changed ? 'warn' : 'hint'}>
           {review ? t.unclear : changed ? t.conflict : timeline ? t.dateHint : t.detailHint}
         </p>}
         {pdf && !timeline && <AssistantPanel key={page} lang={lang} page={page}
@@ -150,7 +176,8 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
               <span className="value">
                 <span>{t.labels[fact.field]}{pdf && ' · ' + t.page + ' ' + (fact.page + 1)}{fact.manual && ' · ' + t.manual}{fact.ai && <span className="ai-tag">{t.aiTag}</span>}</span>
                 <strong>{display(fact)}</strong>
-                {focused && <span className="inline-quote" lang="en">“{fact.quote}”</span>}
+                {focused && <span className="inline-quote" lang="und">“{fact.through !== undefined
+                  ? pages[page]?.slice(fact.line, fact.through + 1).join(' ') : fact.quote}”</span>}
               </span>
               <ChevronRight size={17} className="pointer" />
             </button>
@@ -160,7 +187,7 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
           setFacts(facts.filter(f => !f.ai))
           setSelected(-1)
         }}>{t.removeAI}</button>}
-        {pdf && !timeline && !notice.demo && missing.length > 0 && <details className="missing">
+        {pdf && !timeline && !notice.demo && !scanCount && missing.length > 0 && <details className="missing">
           <summary>{t.missing}<ChevronDown size={16}/></summary>
           <p>{missing.map(field => t.labels[field]).join(', ')}</p>
         </details>}

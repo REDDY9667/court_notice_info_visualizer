@@ -82,3 +82,38 @@ test('cancel a scan and read printed Telugu without stale labels', async ({page,
   await expect(page.locator('.ocr-bar')).toContainText('స్కాన్')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
 })
+
+test('compare individual plot areas and distinguish a filing from a hearing in both languages', async ({ browser, page }, info) => {
+  test.setTimeout(90000)
+  const file = await imagePdf(browser, [
+    'IN THE COURT OF THE DISTRICT JUDGE', 'AT: Sample Town',
+    'CAVEAT No.     OF 2031', 'BETWEEN:', 'DEMO PETITIONER', '1). SRI. DEMO RESPONDENT',
+    'PETITION FILED UNDER SECTION 148-A OF C.P.C.',
+    'Plot No. 51, in Survey No. 123', 'admeasuring an area of 120 Sq. Yards',
+    'Plot No. 52 area 180 Sq. Yards', 'Plot No. 51, 52 total area 300 Sq. Yards',
+    'Agreement of sale dated 15-07-2029', 'Sale deeds dated 19-03-2030',
+    'FILED ON: 16-12-2031', 'We ask the court to issue prior notice to the applicant.',
+  ])
+  await page.goto('/')
+  await page.locator('input[type=file]').setInputFiles(file)
+  const plots = page.locator('.plots button')
+  await expect(plots).toHaveCount(2, {timeout:45000})
+  await expect(plots.first()).toContainText('120 sq yd')
+  await expect(plots.last()).toContainText('180 sq yd')
+  await plots.first().press('Enter')
+  await expect(page.locator('.document mark')).toHaveCount(2)
+  await expect(page.locator('.fact[aria-pressed=true]')).toContainText('Plot 51')
+  await expect(page.locator('.facts')).toContainText('Caveat')
+  await page.locator('.switches button').last().press('Enter')
+  await expect(page.locator('.events .fact strong')).toHaveText(['15 July 2029','19 March 2030','16 December 2031'])
+  await expect(page.locator('.events')).toContainText('Printed filing date')
+  await expect(page.locator('.events')).not.toContainText('Hearing date')
+  await page.locator('.demo-languages button').last().press('Enter')
+  await expect(page.locator('.events')).toContainText('16 డిసెంబర్ 2031')
+  await expect(page.locator('.events')).toContainText('దాఖలు తేదీ')
+  await expect(plots.first()).toContainText('120 చ. గజాలు')
+  await page.locator('.ocr-bar button').last().press('Enter')
+  await expect(page.locator('.document .scan-mark')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
+  await page.locator('#reader').screenshot({path:info.outputPath('fictional-timeline.png')})
+})
