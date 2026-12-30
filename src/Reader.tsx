@@ -1,0 +1,214 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  CalendarDays, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, CircleAlert,
+  Clock3, FileText, Hash, Info, Landmark, ListChecks, MapPin, Maximize2, Minus,
+  Plus, TextSearch, UserRound, X,
+} from 'lucide-react'
+import { AssistantPanel } from './AssistantPanel'
+import { SourcePage } from './SourcePage'
+import { copy, type Field, type Language } from './copy'
+import { dateFields, type Fact, type Notice } from './notices'
+
+const icons = {
+  type: FileText, cnr: Hash, parties: UserRound, deadline: Clock3,
+  hearing: CalendarDays, issue: FileText, update: FileText, revised: CalendarDays,
+  previous: CalendarDays, court: Landmark, room: MapPin, case: Hash, instruction: ListChecks,
+  recipient: UserRound, time: Clock3, otherDate: CalendarClock, unclear: CircleAlert,
+}
+
+export function SampleChoice({ lang, index, change }: {
+  lang: Language, index: number, change: (value: number) => void
+}) {
+  const t = copy[lang]
+  return <label className="choose">
+    <FileText size={17} />
+    <select aria-label={t.sampleChoice} value={index} onChange={e => change(Number(e.target.value))}>
+      {t.examples.map((name, i) => <option key={i} value={i}>{name}</option>)}
+    </select>
+    <ChevronDown size={16} />
+  </label>
+}
+
+function highlight(text: string, quote: string) {
+  const start = text.indexOf(quote)
+  if (start < 0) return text
+  return <>{text.slice(0, start)}<mark>{quote}</mark>{text.slice(start + quote.length)}</>
+}
+
+const template: Field[] = ['type', 'court', 'case', 'cnr', 'parties', 'recipient', 'hearing',
+  'time', 'room', 'instruction', 'issue', 'deadline', 'otherDate']
+
+export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
+  const t = copy[lang]
+  const [timeline, setTimeline] = useState(false)
+  const [selected, setSelected] = useState(0)
+  const [zoom, setZoom] = useState(1)
+  const modal = useRef<HTMLDialogElement>(null)
+  const source = useRef<HTMLDivElement>(null)
+  const { pages, pdf } = notice
+  const [facts, setFacts] = useState(notice.facts)
+  const [renderPage, setRenderPage] = useState(false)
+  const [lineIndex, setLineIndex] = useState(0)
+  const [label, setLabel] = useState<Field>('hearing')
+  const assign = useRef<HTMLDialogElement>(null)
+  const missing = template.slice(0, 10).filter(key => !facts.some(f => f.field === key))
+  const active = facts[selected]
+  const [page, setPage] = useState(active?.page ?? 0)
+  const changed = facts.some(f => f.field === 'revised')
+  const review = facts.some(f => f.field === 'unclear')
+  const rows = facts.map((fact, i) => ({ fact, i })).filter(({ fact }) =>
+    !timeline || dateFields.has(fact.field))
+  if (timeline && pdf) rows.sort((a, b) => a.fact.page - b.fact.page || a.fact.line - b.fact.line)
+  if (timeline && changed) rows.sort((a, b) => {
+    const order = ['issue', 'update', 'previous', 'revised']
+    return order.indexOf(a.fact.field) - order.indexOf(b.fact.field)
+  })
+  function choose(i: number) {
+    setSelected(i)
+    setPage(facts[i]?.page ?? 0)
+  }
+  useEffect(() => {
+    const panel = source.current
+    const mark = panel?.querySelector('mark')
+    if (!panel) return
+    panel.scrollTop = mark ? mark.getBoundingClientRect().top - panel.getBoundingClientRect().top
+      + panel.scrollTop - panel.clientHeight * .4 : 0
+  }, [page, selected])
+  function addLabel() {
+    const quote = pages[page]?.[lineIndex]
+    if (!quote) return
+    const next = facts.filter(f => f.page !== page || f.line !== lineIndex)
+    setSelected(next.length)
+    setFacts([...next, { field: label, quote, page, line: lineIndex, manual: true }])
+    setTimeline(false)
+    assign.current?.close()
+  }
+  function addSuggestions(incoming: Fact[]) {
+    // Manual labels and exact matches always take priority over a model guess.
+    setFacts(previous => [...previous, ...incoming.filter(f =>
+      !previous.some(p => p.page === f.page && p.line === f.line))])
+  }
+  function display(f: Fact) {
+    return f.display?.[lang] ?? f.quote
+  }
+  function paper() {
+    if (pdf) return <article className="sheet extracted" lang="und">
+      {!pages[page]?.length && <p lang={lang}>{t.blank}</p>}
+      {pages[page]?.map((line, i) => <button key={i} onClick={() => {
+        setLineIndex(i)
+        setLabel(facts.find(f => f.line === i && f.page === page)?.field ?? missing[0] ?? 'otherDate')
+        assign.current?.showModal()
+      }}>{active?.page === page && active.line === i ? highlight(line, active.quote) : line}</button>)}
+    </article>
+    return <article lang="en" className="sheet specimen">
+      {pages[page]?.map((line, i) => <p key={i}>
+        {active?.page === page && active.line === i ? highlight(line, active.quote) : line}
+      </p>)}
+    </article>
+  }
+  function pagination() {
+    return <div className="pagination">
+      {pages.length > 1 && <button className="square" disabled={page === 0} aria-label={t.previous}
+        onClick={() => setPage(page - 1)}><ChevronLeft size={18} /></button>}
+      <span>{t.page} {page + 1} / {pages.length}</span>
+      {pages.length > 1 && <button className="square" disabled={page === pages.length - 1} aria-label={t.next}
+        onClick={() => setPage(page + 1)}><ChevronRight size={18} /></button>}
+    </div>
+  }
+  return <div className={'reader-grid' + (pdf ? ' private' : '')}>
+    {pdf && pages.some(lines => !lines.length) && <p role="alert" className="warn partial">{t.partial}</p>}
+    <div className="facts">
+      <div className="switches">
+        <button aria-pressed={!timeline} onClick={() => setTimeline(false)}>
+          <TextSearch size={19} />{t.details}</button>
+        <button aria-pressed={timeline} onClick={() => {
+          setTimeline(true)
+          if (!active || !dateFields.has(active.field)) choose(facts.findIndex(f => dateFields.has(f.field)))
+        }}><CalendarClock size={18} />{t.dates}</button>
+      </div>
+      <div className="fact-body">
+        {pdf ? <p className="hint">{timeline ? t.pdfDates : t.pdfHint}</p> : <p className={review || changed ? 'warn' : 'hint'}>
+          {review ? t.unclear : changed ? t.conflict : timeline ? t.dateHint : t.detailHint}
+        </p>}
+        {pdf && !timeline && <AssistantPanel key={page} lang={lang} page={page}
+          hasSuggestions={facts.some(f => f.ai && f.page === page)}
+          lines={pages[page] ?? []} add={addSuggestions}/>}
+        <div className={timeline ? 'events' : ''}>
+          {!rows.length && <p className="hint">{timeline ? t.none : t.noFields}</p>}
+          {rows.map(({ fact, i }) => {
+            const Icon = icons[fact.field]
+            const focused = selected === i && page === fact.page
+            return <button key={i} className="fact" aria-pressed={focused}
+              onClick={() => choose(i)}>
+              <span className="field-icon"><Icon size={19} /></span>
+              <span className="value">
+                <span>{t.labels[fact.field]}{pdf && ' · ' + t.page + ' ' + (fact.page + 1)}{fact.manual && ' · ' + t.manual}{fact.ai && <span className="ai-tag">{t.aiTag}</span>}</span>
+                <strong>{display(fact)}</strong>
+                {focused && <span className="inline-quote" lang="en">“{fact.quote}”</span>}
+              </span>
+              <ChevronRight size={17} className="pointer" />
+            </button>
+          })}
+        </div>
+        {pdf && !timeline && facts.some(f => f.ai) && <button className="clear" onClick={() => {
+          setFacts(facts.filter(f => !f.ai))
+          setSelected(-1)
+        }}>{t.removeAI}</button>}
+        {pdf && !timeline && missing.length > 0 && <details className="missing">
+          <summary>{t.missing}<ChevronDown size={16}/></summary>
+          <p>{missing.map(field => t.labels[field]).join(', ')}</p>
+        </details>}
+      </div>
+    </div>
+    <div className="document">
+      <div className="tools">
+        <h3><FileText size={18} />{pdf ? t.extracted : t.original}</h3>
+        {pagination()}
+        <button className="square" aria-label={t.expand} title={t.expand}
+          onClick={() => { setRenderPage(false); modal.current?.showModal() }}><Maximize2 size={17} /></button>
+      </div>
+      {pdf && <div className="label-row"><span>{t.addLine}</span>
+        <button onClick={() => { setRenderPage(true); modal.current?.showModal() }}>{t.viewPage}</button>
+      </div>}
+      <div ref={source} className="paper-area" role="region" aria-label={pdf ? t.extracted : t.original} tabIndex={0}>{paper()}</div>
+      <div className="sr" aria-live="polite">
+        {t.page} {page + 1} {active?.page === page && active.quote}
+      </div>
+    </div>
+    <p className="footnote"><Info size={16}/>{pdf ? t.pdfNote : t.sampleNote}</p>
+    {pdf && <dialog ref={assign} className="assign" aria-label={t.addLabel}>
+      <h3>{t.addLabel}</h3>
+      <blockquote dir="auto">{pages[page]?.[lineIndex]}</blockquote>
+      <label>{t.labelName}
+        <select value={label} onChange={e => setLabel(e.target.value as Field)}>
+          {template.map(key => <option key={key} value={key}>{t.labels[key]}</option>)}
+        </select>
+      </label>
+      <div className="actions">
+        <button className="primary btn" onClick={addLabel}>{t.save}</button>
+        {facts.some(f => f.page === page && f.line === lineIndex) &&
+          <button className="btn" onClick={() => {
+            setFacts(facts.filter(f => f.page !== page || f.line !== lineIndex))
+            setSelected(-1)
+            assign.current?.close()
+          }}>{t.remove}</button>}
+        <button className="btn" onClick={() => assign.current?.close()}>{t.cancel}</button>
+      </div>
+    </dialog>}
+    <dialog className="enlarged" ref={modal} onClose={() => { setRenderPage(false); setZoom(1) }} aria-label={t.original}>
+      <div className="tools">
+        {pagination()}
+        <button className="square" aria-label={t.smaller} disabled={zoom <= 0.8}
+          onClick={() => setZoom(zoom - .2)}><Minus size={18}/></button>
+        <button className="square" aria-label={t.larger} disabled={zoom >= 1.8}
+          onClick={() => setZoom(zoom + .2)}><Plus size={18}/></button>
+        <button className="square" aria-label={t.close} onClick={() => modal.current?.close()}><X size={20}/></button>
+      </div>
+      <div className="paper-area" key={page} tabIndex={0} style={{ fontSize: 20 * zoom }}>
+        {pdf && renderPage ? <div style={{ width: zoom * 100 + '%' }}>
+          <SourcePage pdf={pdf} page={page} failure={t.renderError} label={t.page + ' ' + (page + 1)}/>
+        </div> : paper()}
+      </div>
+    </dialog>
+  </div>
+}

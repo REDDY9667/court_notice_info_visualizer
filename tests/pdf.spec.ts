@@ -1,0 +1,156 @@
+import { type Browser, expect, test } from '@playwright/test'
+
+// Print only fictional input in an isolated page, including multi-page examples.
+export async function exampleFile(browser: Browser, pages: string[]) {
+  const printer = await browser.newPage()
+  try {
+    await printer.setContent(pages.map(text => '<div style="break-before:page;white-space:pre-line">' +
+      text + '</div>').join(''))
+    const buffer = await printer.pdf()
+    return { name: 'fictional-case77.pdf', mimeType: 'application/pdf', buffer }
+  } finally {
+    await printer.close()
+  }
+}
+
+const sample = ['Notice of hearing\nCourt: Civil Judge, Sample District\nCase No. TEST-CASE-77\nRespondent: Example One',
+  'Hearing date: 20 October 2027\nVenue: Courtroom 8\nBring your copy\nOther unlabelled phrase']
+
+for (const lang of ['en','te']) {
+  test(lang + ' open a private document, label a line, check original and clear', async ({browser,page}, info) => {
+    const file = await exampleFile(browser, sample)
+    const errors: string[] = []
+    const unexpected: string[] = []
+    page.on('pageerror', e => errors.push(e.message))
+    await page.goto('/')
+    await page.getByRole('button', {name: lang === 'te' ? 'తెలుగు' : 'English', exact:true}).click()
+    page.on('request', r => {
+      if (r.method() !== 'GET' || r.postData() || !r.url().startsWith('http://127.0.0.1:5194/') ||
+        /case77|october|case-77|example%20one/i.test(r.url())) unexpected.push(r.method() + ' request')
+    })
+    const [picker] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.getByRole('button', { name: lang === 'te' ? 'నోటీసు PDF తెరవండి' : 'Open notice PDF' }).press('Enter')
+    ])
+    await picker.setFiles(file)
+    await expect(page.locator('.private')).toBeVisible()
+    await page.locator('.fact').filter({hasText:'20 October'}).press('Enter')
+    await expect(page.locator('.document mark')).toHaveText('20 October 2027')
+    await page.locator('.document .extracted button').filter({hasText:'Other unlabelled'}).press('Enter')
+    await page.locator('.assign select').selectOption('instruction')
+    await page.locator('.assign .primary').press('Enter')
+    await expect(page.locator('.document mark')).toHaveText('Other unlabelled phrase')
+    await page.locator('.fact').filter({hasText:'20 October'}).click()
+    await page.screenshot({path:info.outputPath('document.png'),fullPage:true})
+    await page.locator('.label-row button').press('Enter')
+    await expect.poll(() => page.locator('canvas').evaluate(canvas => {
+      const pixels = (canvas as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, 600, 300).data
+      return pixels.some((channel, i) => i % 4 === 0 && channel < 128 && pixels[i + 3] === 255)
+    })).toBe(true)
+    await page.keyboard.press('Escape')
+    await page.locator('.switches button').last().press('Space')
+    await expect(page.locator('.fact')).toHaveCount(1)
+    await page.locator('.clear').press('Enter')
+    await expect(page.getByText(/TEST-CASE-77|20 October/)).toHaveCount(0)
+    await expect(page.locator('.specimen').first()).toBeVisible()
+    await page.locator('input[type=file]').setInputFiles(file)
+    await expect(page.locator('.private')).toBeVisible()
+    await page.reload()
+    await expect(page.locator('.specimen').first()).toBeVisible()
+    expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(['notice-language'])
+    expect(await page.evaluate(() => Object.keys(sessionStorage))).toEqual([])
+    expect(errors).toEqual([])
+    expect(unexpected).toEqual([])
+  })
+}
+
+test('reject incorrect files, scanned pages and oversize documents without stale details', async ({page,browser}) => {
+  await page.goto('/')
+  const file = page.locator('input[type=file]')
+  await file.setInputFiles({ name: 'not.pdf', mimeType:'application/pdf', buffer: Buffer.from('fake') })
+  await expect(page.getByRole('alert')).toContainText('valid PDF')
+  await file.setInputFiles(await exampleFile(browser,['']))
+  await expect(page.getByRole('alert')).toContainText('No readable text')
+  await file.setInputFiles({ name: 'big.pdf', mimeType:'application/pdf', buffer: Buffer.alloc(10*1024*1024+1) })
+  await expect(page.getByRole('alert')).toContainText('10 MB')
+  await file.setInputFiles(await exampleFile(browser,Array(21).fill('Test')))
+  await expect(page.getByRole('alert')).toContainText('20 pages')
+  await file.setInputFiles(await exampleFile(browser,['Sample without familiar labels']))
+  await expect(page.locator('.fact-body')).toContainText('No familiar labels')
+  await expect(page.locator('.document')).toContainText('Sample without familiar labels')
+  await expect(page.locator('mark')).toHaveCount(0)
+})
+
+test('only complete labels with a value populate the notice template', async ({page, browser}) => {
+  await page.goto('/')
+  const file = await exampleFile(browser, [
+    'Case notice\nCase No.\nHearing only\nNotice dated yesterday\nHearing date:\nCase No.DEMO-42\nHearing on 4 May 2027',
+  ])
+  await page.locator('input[type=file]').setInputFiles(file)
+  await expect(page.locator('.private .fact strong')).toHaveText(['DEMO-42', '4 May 2027'])
+  await page.locator('.fact').last().press('Enter')
+  await expect(page.locator('.document mark')).toHaveText('4 May 2027')
+})
+
+test('AI can suggest only existing source lines and never override known details', async ({page,browser}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'LanguageModel', { value: {
+      availability: async () => 'available',
+      create: async () => ({
+        prompt: async (input: string) => {
+          if (input.includes('PRIVATE SECOND PAGE')) throw Error('Wrong page')
+          return JSON.stringify({ labels: [
+            { line: 1, field: 'otherDate' },
+            { line: 2, field: 'room' },
+            { line: 3, field: 'unknown' },
+            { line: 3, field: 'otherDate', value: '12 April 2099' },
+            { line: 991, field: 'case' },
+            { line: 4, field: 'otherDate' },
+          ] })
+        },
+        destroy() {},
+      }),
+    }})
+  })
+  await page.goto('/')
+  const file = await exampleFile(browser, ['Case No. DEMO-88\nMeet at the east entrance\nNo additional dates\nReturn on 7 July 2027','PRIVATE SECOND PAGE'])
+  await page.locator('input[type=file]').setInputFiles(file)
+  await expect(page.locator('.ai-tag')).toHaveCount(0)
+  await page.getByRole('button',{name:'Suggest labels with AI'}).press('Enter')
+  await expect(page.locator('.ai-tag')).toHaveCount(2)
+  await expect(page.locator('.fact').first()).toContainText('Case number')
+  await expect(page.locator('body')).not.toContainText('2099')
+  await page.locator('.fact').filter({hasText:'east entrance'}).press('Enter')
+  await expect(page.locator('.document mark')).toHaveText('Meet at the east entrance')
+  await page.getByRole('button',{name:'తెలుగు',exact:true}).click()
+  await page.locator('.switches button').last().click()
+  await expect(page.locator('.fact')).toHaveCount(1)
+  await expect(page.locator('.fact')).toContainText('తనిఖీ చేయాల్సిన తేదీ')
+  await page.locator('.switches button').first().click()
+  await page.getByRole('button',{name:'అన్ని AI సూచనలు తీసివేయండి'}).click()
+  await expect(page.locator('.fact')).toHaveCount(1)
+  await expect(page.locator('.ai-tag')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'AIతో శీర్షికలు సూచించండి' })).toBeVisible()
+})
+
+test('no model available and a cancelled model request leave the fallback usable', async ({page, browser}) => {
+  const file = await exampleFile(browser, ['Court: Demo Court\nExample text'])
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'LanguageModel', { value: {
+      availability: async () => 'downloadable',
+      create: async ({signal}: {signal:AbortSignal}) =>
+        new Promise((_, reject) => signal.addEventListener('abort', () => reject(Error('cancelled')))),
+    }, configurable:true })
+  })
+  await page.goto('/')
+  await page.locator('input[type=file]').setInputFiles(file)
+  await expect(page.locator('.assistant')).toContainText('several GB')
+  await page.getByRole('button',{name:'Download model & suggest labels'}).click()
+  await page.getByRole('button',{name:'Cancel'}).click()
+  await expect(page.locator('.fact')).toHaveCount(1)
+  await page.locator('.workspace-head .clear').click()
+  await page.evaluate(() => Object.defineProperty(window, 'LanguageModel', {value:undefined}))
+  await page.locator('input[type=file]').setInputFiles(file)
+  await expect(page.locator('.assistant')).toContainText('unavailable')
+  await expect(page.locator('.fact')).toHaveCount(1)
+})
