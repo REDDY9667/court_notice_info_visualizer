@@ -81,6 +81,17 @@ test('reject incorrect files, scanned pages and oversize documents without stale
   await expect(page.locator('mark')).toHaveCount(0)
 })
 
+test('only complete labels with a value populate the notice template', async ({page, browser}) => {
+  await page.goto('/')
+  const file = await exampleFile(browser, [
+    'Case notice\nCase No.\nHearing only\nNotice dated yesterday\nHearing date:\nCase No.DEMO-42\nHearing on 4 May 2027',
+  ])
+  await page.locator('input[type=file]').setInputFiles(file)
+  await expect(page.locator('.private .fact strong')).toHaveText(['DEMO-42', '4 May 2027'])
+  await page.locator('.fact').last().press('Enter')
+  await expect(page.locator('.document mark')).toHaveText('4 May 2027')
+})
+
 test('AI can suggest only existing source lines and never override known details', async ({page,browser}) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'LanguageModel', { value: {

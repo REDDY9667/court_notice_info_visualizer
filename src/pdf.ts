@@ -7,12 +7,12 @@ GlobalWorkerOptions.workerSrc = worker
 
 // Capture the printed value. No date conversion, deadlines or inferred hearing status.
 const labels: [Field, RegExp][] = [
-  ['hearing', /^(?:date of (?:the )?hearing|(?:next )?hearing date|hearing on|date of appearance)\s*[:–-]?\s*(.+)$/i],
-  ['issue', /^(?:notice date|issued on|date of issue|date of notice)\s*[:–-]?\s*(.+)$/i],
+  ['hearing', /^(?:date of (?:the )?hearing|(?:next )?hearing date|hearing on|date of appearance)\b\s*[:–-]?\s*([^\s:–-].*)$/i],
+  ['issue', /^(?:notice date|issued on|date of issue|date of notice)\b\s*[:–-]?\s*([^\s:–-].*)$/i],
   ['otherDate', /^(?:next date|dated?|order date)\s*[:–-]\s*(.+)$/i],
   ['deadline', /^(?:response period|reply by|response due|deadline)\s*[:–-]\s*(.+)$/i],
   ['cnr', /^CNR(?:\s*(?:No\.?|number))?\s*[:–-]?\s*([A-Z0-9]{16})$/i],
-  ['case', /^(?:case|suit|petition|appeal)\s*(?:No\.?|number|#)\s*[:–-]?\s*(.+)$/i],
+  ['case', /^(?:case|suit|petition|appeal)\s*(?:No\b\.?|number\b|#)\s*[:–-]?\s*([^\s.:–-].*)$/i],
   ['court', /^(?:in the court of (?:the )?|court(?: name)?\s*[:–-]\s*)(.+)$/i],
   ['type', /^(?:notice type|type of notice)\s*[:–-]\s*(.+)$/i],
   ['type', /^((?:notice of|summons for|notice to)\s+.{2,70})$/i],
