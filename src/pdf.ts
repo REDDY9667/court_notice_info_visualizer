@@ -1,7 +1,9 @@
-import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist'
+import { getDocument, GlobalWorkerOptions, OPS } from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import type { Fact, Notice } from './notices'
+import { scanDetails } from './scanDetails'
 import type { Field } from './copy'
+import type { Progress, scanner, ScanLine } from './ocr'
 
 GlobalWorkerOptions.workerSrc = worker
 
@@ -39,8 +41,8 @@ function extract(pages: string[][]) {
   return facts
 }
 
-export async function readPdf(file: File, signal: AbortSignal): Promise<Notice> {
-  if (file.size > 10 * 1024 * 1024) throw Error('size')
+export async function readPdf(file: File, signal: AbortSignal, progress?: (info: Progress) => void): Promise<Notice> {
+  if (file.size > 25 * 1024 * 1024) throw Error('size')
   if (!/\.pdf$/i.test(file.name) || !(await file.slice(0, 1024).text()).includes('%PDF-')) throw Error('invalid')
   const data = await file.arrayBuffer()
   signal.throwIfAborted()
@@ -49,12 +51,17 @@ export async function readPdf(file: File, signal: AbortSignal): Promise<Notice> 
   })
   const release = () => { void job.destroy().catch(() => {}) }
   signal.addEventListener('abort', release, { once: true })
+  let ocr: ReturnType<typeof scanner> | undefined
+  let failed = false
+  const scans: Record<number, ScanLine[]> = {}
   try {
     const pdf = await job.promise
     if (pdf.numPages > 20) throw Error('size')
     const pages: string[][] = []
     let count = 0
-    for (let n = 1; n <= pdf.numPages; n++) {
+    let n = 1
+    const update = (fraction: number) => progress?.({ page: n, total: pdf.numPages, fraction })
+    for (; n <= pdf.numPages; n++) {
       signal.throwIfAborted()
       const sheet = await pdf.getPage(n)
       const items = (await sheet.getTextContent()).items
@@ -81,15 +88,41 @@ export async function readPdf(file: File, signal: AbortSignal): Promise<Notice> 
         if (part.hasEOL) finish()
       }
       finish()
+      // Some scanners add a searchable page number above an otherwise image-only document.
+      if (lines.join(' ').length < 64 && !failed) {
+        const ops = await sheet.getOperatorList()
+        if (ops.fnArray.some(op => op === OPS.paintImageXObject || op === OPS.paintInlineImageXObject)) {
+          update(0)
+          let result: ScanLine[] = []
+          try {
+            ocr ??= (await import('./ocr')).scanner(signal, update)
+            result = await ocr.read(sheet)
+          } catch {
+            signal.throwIfAborted()
+            failed = true
+          }
+          if (result.length && result.map(row => row.text).join(' ').length >= lines.join(' ').length) {
+            if (result.length > 1000) throw Error('limit')
+            count += result.reduce((total, row) => total + row.text.length, 0)
+            if (count > 150_000) throw Error('limit')
+            scans[n - 1] = result
+            lines.splice(0, lines.length, ...result.map(row => row.text))
+          }
+        }
+      }
       pages.push(lines)
       sheet.cleanup()
     }
-    if (pages.every(lines => !lines.length)) throw Error('scanned')
-    return { pages, pdf, facts: extract(pages) }
+    if (pages.every(lines => !lines.length)) throw Error(failed ? 'ocr' : 'scanned')
+    const printed = extract(pages)
+    const facts = Object.keys(scans).length ? scanDetails(pages, printed) : printed
+    return { pages, pdf, facts, scans, ocrFailed: failed }
   } catch (error) {
     signal.removeEventListener('abort', release)
     release()
     if (error instanceof Error && error.name === 'PasswordException') throw Error('locked')
     throw error
+  } finally {
+    ocr?.dispose()
   }
 }

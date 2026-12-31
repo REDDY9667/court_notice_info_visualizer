@@ -1,3 +1,4 @@
+import type { ScanLine } from './ocr'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { Field, Language } from './copy'
 
@@ -9,16 +10,21 @@ export type Fact = {
   display?: Record<Language, string>
   manual?: boolean
   ai?: boolean
+  stamp?: number
+  through?: number
+  plot?: { id: string, area: number }
 }
 
 export type Notice = {
   pdf?: PDFDocumentProxy
+  scans?: Record<number, ScanLine[]>
+  ocrFailed?: boolean
   demo?: 'complete' | 'failed'
   pages: string[][]
   facts: Fact[]
 }
 
-export const dateFields = new Set<Field>(['deadline', 'issue', 'hearing', 'previous', 'revised', 'update', 'otherDate', 'unclear'])
+export const dateFields = new Set<Field>(['filed', 'agreement', 'sale', 'deadline', 'issue', 'hearing', 'previous', 'revised', 'update', 'otherDate', 'unclear'])
 
 const court = 'Civil Judge, Chandigarh'
 const reference = 'DEMO / 27 / 2027'

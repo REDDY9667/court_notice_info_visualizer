@@ -28,3 +28,4 @@ __pycache__/
 # Verified local model downloads
 public/minilm/*.onnx
 public/minilm/*.json
+public/ocr/
