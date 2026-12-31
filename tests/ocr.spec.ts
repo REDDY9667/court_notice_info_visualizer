@@ -162,3 +162,20 @@ test('local AI checks a scan and the following page without replacing printed la
   await expect(page.locator('.facts')).toContainText('Printed filing date')
   expect(unexpected).toEqual([])
 })
+
+
+test('recognise a Telugu session notice on a scanned page', async ({ browser, page }) => {
+  const file = await imagePdf(browser, ['లోక్ అదాలత్ నోటీసు', 'సమావేశ తేదీ: 18-12-2032', 'కేసు సంఖ్య: 444/2031'])
+  await page.goto('/')
+  await page.locator('input[type=file]').setInputFiles(file)
+  await expect(page.locator('.private')).toBeVisible({timeout:20000})
+  await expect(page.locator('.facts')).toContainText('Lok Adalat notice')
+  await expect(page.locator('.brief')).toContainText('possible settlement')
+  await page.locator('.switches button').last().press('Enter')
+  await expect(page.locator('.fact')).toHaveCount(1)
+  await expect(page.locator('.fact')).toContainText('Session date')
+  await page.locator('.demo-languages button').last().press('Enter')
+  await expect(page.locator('.brief')).toContainText('రాజీకి')
+  await expect(page.locator('.fact')).toContainText('18 డిసెంబర్ 2032')
+  await expect(page.locator('.document mark')).toContainText('18-12-2032')
+})

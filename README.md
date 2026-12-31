@@ -14,6 +14,16 @@ Choose **Open notice PDF** to read an unlocked text or scanned PDF of up to 25 M
 
 The reader matches printed labels to details. Select any line in the text view to label, relabel or remove a detail. The timeline follows document order unless all dates in a scanned notice can be ordered chronologically. The text view can lose layout and reading order. Use **View PDF page** and check the complete original, especially if there are several dates or unreadable pages. Handwriting is unreliable. A missing field does not mean the information is absent. The reader never verifies authenticity, calculates deadlines or retrieves live court records.
 
+## Plain-language summaries
+
+Open **Try a sample** and choose a show-cause notice, witness summons, summons to produce documents, mediation notice or Lok Adalat notice. **In brief** links each explanation to the printed wording. Select a page link to reveal its line and select the corresponding detail. Switch language to read the explanation in Telugu. Names and source quotations retain their original spelling.
+
+Both text PDFs and scans use the same heading and date checks. The reader distinguishes labelled session, appearance, revised hearing and reply dates. An explicit reply period stays relative to its printed trigger. The reader never assumes a date of receipt. With conflicting dates, unsupported wording or low OCR confidence, review the original. The summary is partial and does not establish case status or provide legal advice.
+
+The optional local AI compares English lines with example phrases. A supported line can add a short bilingual sentence about an instruction. The app chooses the wording from templates, checks the source and updates the summary after suggestions are removed or relabelled. A model cannot invent free-form text. User-added source labels appear as manual entries. The reader does not translate every sentence in a PDF.
+
+The short explanations draw on the [Code of Civil Procedure](https://www.indiacode.nic.in/bitstream/123456789/13813/1/the_code_of_civil_procedure%2C_1908.pdf), [NALSA's guide to Lok Adalats](https://nalsa.gov.in/lok-adalats/) and [Delhi High Court's mediation rules](https://delhihighcourt.nic.in/files/2026-04/notifications-and-practice-directions/mediation_rules.pdf). No case data is requested from these sites.
+
 ## Scanned documents
 
 Pages with images and little or no selectable text are rendered one at a time at up to 2400 pixels on the longer side. [Tesseract.js](https://github.com/naptha/tesseract.js) recognises printed English and Telugu. The dev and build scripts copy the pinned worker, WebAssembly cores and language data to the app origin. OCR loads about 8 MB of assets on demand. Cancelling stops the recognition job.

@@ -1,22 +1,9 @@
 import type { Field } from './copy'
+import { datePattern, parsedDate } from './dates'
 import { dateFields, type Fact } from './notices'
 
 // Keep display text separate from the original quote used for highlighting.
 const words = (en: string, te: string) => ({ en, te })
-const months = ['జనవరి', 'ఫిబ్రవరి', 'మార్చి', 'ఏప్రిల్', 'మే', 'జూన్',
-  'జూలై', 'ఆగస్టు', 'సెప్టెంబర్', 'అక్టోబర్', 'నవంబర్', 'డిసెంబర్']
-const english = ['January','February','March','April','May','June','July','August','September','October','November','December']
-const datePattern = /\b(\d{1,2})(?:st|nd|rd|th)?(?:[-./]|\s+)(\d{1,2}|[A-Za-z]{3,9})(?:[-./]|,?\s+)(\d{4})\b/gi
-
-function parsedDate(match: RegExpMatchArray) {
-  const day = Number(match[1]), year = Number(match[3]), token = match[2]!.toLowerCase()
-  const month = Number(token) || english.findIndex(m => m.toLowerCase().startsWith(token)) + 1
-  const date = new Date(Date.UTC(year, month - 1, day))
-  if (month < 1 || month > 12 || !day || date.getUTCMonth() + 1 !== month) return
-  return { key: date.getTime(), display: words(day + ' ' + english[month-1] + ' ' + year,
-    day + ' ' + months[month-1] + ' ' + year) }
-}
-
 const teluguLabels: [Field, RegExp][] = [
   ['hearing', /^(?:తదుపరి )?విచారణ తేదీ\s*[:–-]?\s*(.+)/],
   ['issue', /^(?:జారీ తేదీ|నోటీసు తేదీ)\s*[:–-]?\s*(.+)/],

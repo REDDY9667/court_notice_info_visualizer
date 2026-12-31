@@ -6,12 +6,14 @@ import {
 } from 'lucide-react'
 import { localAI, mergeSuggestions } from './assistant'
 import { demoTelugu } from './demo'
+import { Brief } from './Brief'
 import { AssistantPanel } from './AssistantPanel'
 import { SourcePage } from './SourcePage'
 import { copy, type Field, type Language } from './copy'
 import { dateFields, type Fact, type Notice } from './notices'
 
 const icons = {
+  appearance: CalendarDays, meeting: CalendarDays, period: Clock3, due: CalendarClock,
   seat: MapPin, caveator: UserRound, respondent: UserRound, provision: Landmark, filed: CalendarDays,
   plot: MapPin, agreement: FileText, sale: FileText, request: ListChecks, counsel: UserRound,
   type: FileText, cnr: Hash, parties: UserRound, deadline: Clock3,
@@ -41,7 +43,7 @@ function highlight(text: string, quote: string) {
 
 const template: Field[] = ['type', 'court', 'case', 'cnr', 'parties', 'recipient', 'hearing',
   'time', 'room', 'instruction', 'issue', 'deadline', 'otherDate', 'seat', 'caveator', 'respondent', 'provision', 'filed',
-  'plot', 'sale', 'agreement', 'request', 'counsel']
+  'plot', 'sale', 'agreement', 'request', 'counsel', 'appearance', 'meeting', 'due', 'period']
 
 export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
   const t = copy[lang]
@@ -79,7 +81,7 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
   const chronological = !!scanCount && timeline && rows.length > 0 && rows.every(r => r.fact.stamp !== undefined)
   if (chronological) rows.sort((a,b) => a.fact.stamp! - b.fact.stamp!)
   else if (timeline && pdf) rows.sort((a, b) => a.fact.page - b.fact.page || a.fact.line - b.fact.line)
-  if (timeline && changed) rows.sort((a, b) => {
+  if (timeline && changed && !pdf) rows.sort((a, b) => {
     const order = ['issue', 'update', 'previous', 'revised']
     return order.indexOf(a.fact.field) - order.indexOf(b.fact.field)
   })
@@ -98,13 +100,13 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
   const factList = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const list = factList.current
-    if (!list || !scanCount) return
+    if (!list || !pdf) return
     const row = list.querySelector('.fact[aria-pressed=true]')
     if (!row) return
     const top = row.getBoundingClientRect().top - list.getBoundingClientRect().top
     const bottom = top + row.clientHeight
     if (top < 0 || bottom > list.clientHeight) list.scrollTop += top - list.clientHeight * .33
-  }, [scanCount, selected, page, timeline])
+  }, [pdf, selected, page, timeline])
   function addLabel() {
     const quote = pages[page]?.[lineIndex]
     if (!quote) return
@@ -150,6 +152,8 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
   return <div className={'reader-grid' + (pdf ? ' private' : '') + (notice.demo ? ' demo' : '')}>
     {notice.ocrFailed ? <p role="alert" className="warn partial">{t.errors.ocr}</p> :
       pdf && pages.some(lines => !lines.length) && <p role="alert" className="warn partial">{t.partial}</p>}
+    <Brief notice={notice} lang={lang} facts={facts} active={active?.page === page ? active : undefined}
+      select={fact => { setTimeline(false); choose(facts.indexOf(fact)) }}/>
     {!!scanCount && <div className="scan-overview">
       <div className="summary-line"><span><CheckCircle size={16}/>{t.scannedPages} · {scanCount} / {pages.length}</span>
         <span>{isCaveat ? t.caveatHint : t.scanHint}</span></div>

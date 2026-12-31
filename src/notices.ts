@@ -1,3 +1,4 @@
+import { withFormats } from './formats'
 import type { ScanLine } from './ocr'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { Field, Language } from './copy'
@@ -24,7 +25,7 @@ export type Notice = {
   facts: Fact[]
 }
 
-export const dateFields = new Set<Field>(['filed', 'agreement', 'sale', 'deadline', 'issue', 'hearing', 'previous', 'revised', 'update', 'otherDate', 'unclear'])
+export const dateFields = new Set<Field>(['appearance', 'meeting', 'due', 'period', 'filed', 'agreement', 'sale', 'deadline', 'issue', 'hearing', 'previous', 'revised', 'update', 'otherDate', 'unclear'])
 
 const court = 'Civil Judge, Chandigarh'
 const reference = 'DEMO / 27 / 2027'
@@ -60,7 +61,24 @@ const update = [
 const unclear = [...first]
 unclear[4] = 'You are directed to appear on 1? March 2027 in ' + room + '.'
 
+const extraSamples = [
+  ['Show-cause notice', 'Reply within 15 days of receipt of this notice.'],
+  ['Summons to a witness', 'Date of appearance: 7 April 2032 at 11:00 am'],
+  ['Summons to produce documents', 'Date of appearance: 9 April 2032', 'Records listed: entry register and delivery slips.'],
+  ['Notice of mediation', 'Mediation date: 12 May 2032 at 2:00 pm'],
+  ['National Lok Adalat Notice', 'Session date: 17 July 2032 at 10:00 am'],
+]
+
 export function sample(index: number): Notice {
+  const extra = extraSamples[index - 3]
+  if (extra) {
+    const id = 'DEMO / ' + (40 + index) + ' / 2032'
+    const pages = [[first[0]!, extra[0]!, 'Case No. ' + id, 'To the respondent,', ...extra.slice(1), first[6]!]]
+    return { pages, facts: withFormats(pages, [
+      fact('court', 0, 0, court, 'సివిల్ జడ్జి, చండీగఢ్'), fact('case', 0, 2, id, id),
+      fact('recipient', 0, 3, 'respondent', 'ప్రతివాది'),
+    ]) }
+  }
   const page = index === 1 ? 1 : 0
   const issued = fact('issue', 0, 2, date, '4 మార్చి 2027')
   const original = fact('hearing', 0, 4, hearing, '18 మార్చి 2027, ఉదయం 10:30')

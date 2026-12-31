@@ -29,18 +29,18 @@ test('live AI sample maps nine bilingual details to the same PDF quotes', async 
   await page.goto('/')
   expect(modelLoads).toHaveLength(0)
   await page.getByRole('link', {name:'Try AI sample'}).press('Enter')
-  await expect(page.locator('.report')).toContainText('MiniLM suggested 5', {timeout:25000})
+  await expect(page.locator('.report')).toContainText('MiniLM suggested 4', {timeout:25000})
   const rows = page.locator('.fact')
   const mark = page.locator('.document mark')
   await expect(rows).toHaveCount(9)
   await expect(rows.filter({has:page.locator('.ai-tag')})).toContainText([
-    /^Date to check/, /^Court /, /^Location /, /^Instruction /, /^Notice type /,
+    /^Date to check/, /^Court /, /^Location /, /^Instruction /,
   ])
   const languages = page.locator('.demo-languages')
   for (const lang of ['en', 'te']) {
     if (lang === 'te') await languages.getByRole('button', {name:'తెలుగు'}).press('Enter')
     await expect(page.locator('html')).toHaveAttribute('lang', lang)
-    await expect(page.locator('.ai-tag')).toHaveCount(5)
+    await expect(page.locator('.ai-tag')).toHaveCount(4)
     await expect(page.locator('.fact strong')).toHaveText(expected.map(pair => pair[lang === 'te' ? 1 : 0]))
     await page.evaluate(() => document.fonts.ready)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
@@ -59,7 +59,7 @@ test('live AI sample maps nine bilingual details to the same PDF quotes', async 
   await expect(page.locator('canvas')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.locator('.fact-body .clear').press('Enter')
-  await expect(rows).toHaveCount(4)
+  await expect(rows).toHaveCount(5)
   await expect(page.locator('.ai-tag')).toHaveCount(0)
   await page.locator('.workspace-head .clear').press('Enter')
   await expect(page.locator('.specimen').first()).toBeVisible()
@@ -68,15 +68,15 @@ test('live AI sample maps nine bilingual details to the same PDF quotes', async 
   expect(external).toEqual([])
 })
 
-test('missing model leaves the four printed details and supports retry', async ({page}) => {
+test('missing model leaves the five printed details and supports retry', async ({page}) => {
   const path = '**/minilm/model_quantized.onnx'
   await page.context().route(path, route => route.abort())
   await page.goto('/?sample=ai#reader')
   await expect(page.locator('.assistant')).toContainText('Could not read', {timeout:15000})
-  await expect(page.locator('.fact')).toHaveCount(4)
+  await expect(page.locator('.fact')).toHaveCount(5)
   await expect(page.locator('.ai-tag')).toHaveCount(0)
   await page.context().unroute(path)
   await page.getByRole('button',{name:'Suggest labels with AI'}).press('Enter')
-  await expect(page.locator('.ai-tag')).toHaveCount(5, {timeout:20000})
+  await expect(page.locator('.ai-tag')).toHaveCount(4, {timeout:20000})
   await expect(page.locator('.fact')).toHaveCount(9)
 })

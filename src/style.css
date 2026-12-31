@@ -331,3 +331,30 @@ h1:lang(te) { font-size: clamp(40px,3.65vw,60px); font-weight: 710 }
 .area-bar { width: 100%; border-radius: 5px; height: 5px; background: #ebeff5; overflow: hidden }
 .area-bar span { display: block; height: 100%; background: #2663b3; border-radius: 5px }
 @media(max-width:760px) { .scan-overview { padding: 12px; font-size: 13px } .plots { gap: 8px } .plots button { flex-basis: 115px; padding: 7px 9px } }
+
+.brief {
+  grid-column: 1/-1; display: flex; align-items: baseline; gap: 24px; padding: 18px 23px;
+  border-bottom: 1px solid var(--rule); background: #f6f9fe;
+}
+.brief h3 { flex-shrink: 0 }
+.brief h3 button { display: flex; align-items: center; gap: 10px; font: 650 20px/1.5 var(--display) }
+.brief h3 svg { color: var(--blue) }
+.brief h3 [aria-expanded=true] svg:last-child { transform: rotate(180deg) }
+#summary-lines { min-width: 0; border-left: 2px solid #b9cee9; padding-left: 22px; flex: 1 }
+.sentence { font-size: 16px; line-height: 1.65; overflow-wrap: anywhere }
+.sentence + .sentence { margin-top: 5px }
+.sentence button {
+  display: inline-flex; align-items: center; vertical-align: middle; margin-left: 9px; gap: 5px; padding: 4px 7px;
+  font-weight: 600; font-size: 13px; color: var(--blue); border-radius: 5px
+}
+.sentence button:hover, .sentence button[aria-expanded=true] { background: #dceaff }
+.sentence blockquote { margin: 6px 0 10px; padding: 4px 10px; border-left: 3px solid #d99312;
+  background: #fff6de; color: #62471c; font: 15px/1.65 Georgia, 'Noto Sans Telugu Variable', serif }
+@media (max-width: 760px) {
+  .brief { display: block; padding: 13px 16px }
+  .brief h3 button { width: 100%; font-size: 18px }
+  .brief h3 svg:last-child { margin-left: auto }
+  #summary-lines { border: none; padding: 0; margin-top: 9px }
+  .sentence { font-size: 15px }
+  .sentence button { min-height: 34px; margin-left: 3px }
+}

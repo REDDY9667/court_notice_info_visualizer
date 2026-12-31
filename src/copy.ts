@@ -33,7 +33,8 @@ const en = {
   title: 'Understand your', emphasis: 'court notice.',
   intro: 'Find hearing dates, court details and instructions in your notice, with guidance in English and Telugu.',
   sample: 'Try a sample', sampleTag: 'Fictional sample', sampleChoice: 'Choose a sample notice',
-  examples: ['Hearing notice', 'Rescheduled hearing', 'Unclear date'],
+  brief: 'In brief', checkSource: 'Check sentence',
+  examples: ['Hearing notice', 'Rescheduled hearing', 'Unclear date', 'Show-cause notice', 'Witness summons', 'Document summons', 'Mediation', 'Lok Adalat'],
   details: 'Key details', dates: 'Timeline', original: 'Original notice', expand: 'Enlarge notice',
   close: 'Close', page: 'Page', next: 'Next page', previous: 'Previous page',
   larger: 'Increase text size', smaller: 'Decrease text size',
@@ -41,6 +42,7 @@ const en = {
   plotTitle: 'Plot areas', plotUnit: 'sq yd', scanHint: 'Check every highlighted passage. Names and quotations stay in the original language.',
   caveatHint: 'A caveat asks for notice. A printed filing date does not confirm registration or a hearing.',
   labels: {
+    appearance: 'Appearance date', meeting: 'Session date', period: 'Time to reply', due: 'Reply by',
     seat: 'Court location', caveator: 'Caveator', respondent: 'Respondent', filed: 'Printed filing date',
     provision: 'Provision cited', plot: 'Plot area', sale: 'Transaction mentioned', agreement: 'Agreement mentioned',
     request: 'Request in the document', counsel: 'Counsel reference',
@@ -63,6 +65,7 @@ const en = {
     ['Verify with the court', 'Check the latest details on eCourts or contact the issuing court before acting.'],
   ],
   questions: [
+    ['How does the summary work?', 'The reader matches printed headings, dates and requests to short explanations. Try the show-cause, witness, document summons, mediation and Lok Adalat examples. Select a page link to check the original line. AI can suggest additional English lines. A summary can miss details and cannot verify a notice or calculate a deadline.'],
     ['What files can I open?', 'Use an unlocked PDF up to 25 MB and 20 pages. Printed English and Telugu scans are read on this device using OCR. Use upright, clear pages. Check every result against the original, especially handwriting and faint text.'],
     ['Can AI help with an unfamiliar format?', 'Choose AI in Key details. For scans, MiniLM checks selected English lines across pages. For text PDFs, AI checks the current page. MiniLM loads about 38 MB on first use. A browser model may need a larger download. It can mislabel a line or miss details. Check each one against the original. You can also choose a line yourself.'],
     ['Where does my notice go?', 'Your browser reads it on this device. Clear PDF or reload the page to remove it from the reader. The file you selected stays on your device. Only your language preference is saved.'],
@@ -107,7 +110,8 @@ const te: typeof en = {
   title: 'మీ కోర్టు నోటీసును', emphasis: 'అర్థం చేసుకోండి.',
   intro: 'మీ నోటీసులోని విచారణ తేదీలు, కోర్టు వివరాలు, సూచనలను తెలుగు లేదా ఇంగ్లీష్‌లో తెలుసుకోండి.',
   sample: 'నమూనా చూడండి', sampleTag: 'కల్పిత నమూనా', sampleChoice: 'నమూనా నోటీసును ఎంచుకోండి',
-  examples: ['విచారణ నోటీసు', 'మారిన విచారణ తేదీ', 'స్పష్టంగా లేని తేదీ'],
+  brief: 'సారాంశం', checkSource: 'వాక్యాన్ని సరిచూడండి',
+  examples: ['విచారణ నోటీసు', 'మారిన విచారణ తేదీ', 'స్పష్టంగా లేని తేదీ', 'కారణం చూపు నోటీసు', 'సాక్షికి సమన్లు', 'పత్రాల కోసం సమన్లు', 'మధ్యవర్తిత్వం', 'లోక్ అదాలత్'],
   details: 'ముఖ్య వివరాలు', dates: 'తేదీల క్రమం', original: 'అసలు నోటీసు', expand: 'నోటీసును పెద్దగా చూడండి',
   close: 'మూసివేయండి', page: 'పేజీ', next: 'తర్వాతి పేజీ', previous: 'ముందు పేజీ',
   larger: 'అక్షరాలు పెద్దవి చేయండి', smaller: 'అక్షరాలు చిన్నవి చేయండి',
@@ -115,6 +119,7 @@ const te: typeof en = {
   plotTitle: 'ప్లాట్ల విస్తీర్ణం', plotUnit: 'చ. గజాలు', scanHint: 'గుర్తించిన ప్రతి భాగాన్ని సరిచూడండి. పేర్లు, మూల వాక్యాలు అసలు భాషలోనే ఉంటాయి.',
   caveatHint: 'కేవియట్‌లో నోటీసు ఇవ్వాలని కోరుతారు. ముద్రించిన దాఖలు తేదీతో కోర్టు నమోదు లేదా విచారణ నిర్ధారణ కాదు.',
   labels: {
+    appearance: 'హాజరు తేదీ', meeting: 'సమావేశ తేదీ', period: 'జవాబుకు గడువు', due: 'జవాబు ఇవ్వాల్సిన తేదీ',
     seat: 'కోర్టు ఉన్న ప్రాంతం', caveator: 'కేవియట్‌దారు', respondent: 'ప్రతివాది', filed: 'ముద్రించిన దాఖలు తేదీ',
     provision: 'పేర్కొన్న సెక్షన్', plot: 'ప్లాట్ విస్తీర్ణం', sale: 'పేర్కొన్న లావాదేవీ', agreement: 'పేర్కొన్న ఒప్పందం',
     request: 'పత్రంలో అభ్యర్థన', counsel: 'న్యాయవాది ప్రస్తావన',
@@ -137,6 +142,7 @@ const te: typeof en = {
     ['కోర్టుతో నిర్ధారించుకోండి', 'ఏ చర్య తీసుకునే ముందైనా ఈకోర్ట్స్‌లో తాజా వివరాలు చూడండి లేదా నోటీసు జారీ చేసిన కోర్టును సంప్రదించండి.'],
   ],
   questions: [
+    ['సారాంశం ఎలా తయారవుతుంది?', 'నోటీసులో గుర్తించిన శీర్షికలు, తేదీలు, అభ్యర్థనలకు చిన్న వివరణలు చూపిస్తాం. వివరణ కోరే నోటీసు, సాక్షికి సమన్లు, పత్రాల కోసం సమన్లు, మధ్యవర్తిత్వం, లోక్ అదాలత్ నమూనాలు చూడండి. అసలు వాక్యం చూడటానికి పేజీ లింకును ఎంచుకోండి. AI అదనపు ఇంగ్లీష్ పంక్తులను సూచించగలదు. సారాంశంలో వివరాలు తప్పిపోవచ్చు. ఇది నోటీసు నిజమైనదో కాదో నిర్ధారించదు. గడువులను లెక్కించదు.'],
     ['ఏ ఫైళ్లు తెరవవచ్చు?', '25 MB, 20 పేజీలకు మించని, పాస్‌వర్డ్ లేని PDF వాడండి. ఇంగ్లీష్, తెలుగు ముద్రిత పేజీలను ఈ పరికరంలోనే OCRతో చదువుతాం. స్పష్టంగా, నిటారుగా ఉన్న స్కాన్‌ను వాడండి. ముఖ్యంగా చేతిరాతను, అస్పష్టమైన వచనాన్ని అసలు పత్రంతో పోల్చండి.'],
     ['వేరే నమూనాలో ఉన్న నోటీసుకు AI ఉపయోగపడుతుందా?', 'ముఖ్య వివరాల్లో AI ఎంపికను వాడండి. స్కాన్ చేసిన PDFలో MiniLM అన్ని పేజీల్లో ఎంచుకున్న ఇంగ్లీష్ పంక్తులను పరిశీలిస్తుంది. టెక్స్ట్ PDFలో ప్రస్తుత పేజీని మాత్రమే పరిశీలిస్తుంది. మొదటిసారి MiniLM కోసం సుమారు 38 MB అవసరం. బ్రౌజర్ మోడల్‌కు మరింత డేటా అవసరం కావచ్చు. పొరపాట్లు లేదా లోపాలు ఉండవచ్చు. ప్రతి సూచననూ అసలు పత్రంతో పోల్చండి. మీరే పంక్తులను ఎంచుకోవచ్చు.'],
     ['నా నోటీసు ఎక్కడ ఉంటుంది?', 'మీ బ్రౌజర్ ఈ పరికరంలోనే చదువుతుంది. రీడర్ నుంచి తొలగించడానికి PDF తొలగించండి బటన్ నొక్కండి లేదా పేజీ మళ్లీ తెరవండి. అసలు ఫైల్ మీ వద్దే ఉంటుంది. మీరు ఎంచుకున్న భాష మాత్రమే సేవ్ అవుతుంది.'],
