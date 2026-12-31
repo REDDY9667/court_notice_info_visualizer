@@ -64,7 +64,7 @@ const en = {
   ],
   questions: [
     ['What files can I open?', 'Use an unlocked PDF up to 25 MB and 20 pages. Printed English and Telugu scans are read on this device using OCR. Use upright, clear pages. Check every result against the original, especially handwriting and faint text.'],
-    ['Can AI help with an unfamiliar format?', 'Try the AI sample or choose the AI option in Key details for an English text PDF. MiniLM loads about 38 MB on first use. A browser model may need a larger download. AI suggests labels for existing lines on the current page. It can mislabel a line or miss details. Check each one against the original. You can also choose a line yourself.'],
+    ['Can AI help with an unfamiliar format?', 'Choose AI in Key details. For scans, MiniLM checks selected English lines across pages. For text PDFs, AI checks the current page. MiniLM loads about 38 MB on first use. A browser model may need a larger download. It can mislabel a line or miss details. Check each one against the original. You can also choose a line yourself.'],
     ['Where does my notice go?', 'Your browser reads it on this device. Clear PDF or reload the page to remove it from the reader. The file you selected stays on your device. Only your language preference is saved.'],
     ['What changes when I switch to Telugu?', 'The controls, explanations and sample details change language. The original notice stays in its source language so you can check the exact wording.'],
     ['How do I check for a changed hearing date?', 'Try the rescheduled hearing sample and choose Timeline to compare the two notices. For your case, check the latest official record on eCourts. The reader does not monitor changes.'],
@@ -138,7 +138,7 @@ const te: typeof en = {
   ],
   questions: [
     ['ఏ ఫైళ్లు తెరవవచ్చు?', '25 MB, 20 పేజీలకు మించని, పాస్‌వర్డ్ లేని PDF వాడండి. ఇంగ్లీష్, తెలుగు ముద్రిత పేజీలను ఈ పరికరంలోనే OCRతో చదువుతాం. స్పష్టంగా, నిటారుగా ఉన్న స్కాన్‌ను వాడండి. ముఖ్యంగా చేతిరాతను, అస్పష్టమైన వచనాన్ని అసలు పత్రంతో పోల్చండి.'],
-    ['వేరే నమూనాలో ఉన్న నోటీసుకు AI ఉపయోగపడుతుందా?', 'AI నమూనా చూడండి లేదా ఇంగ్లీష్ టెక్స్ట్ PDF తెరిచి ముఖ్య వివరాల్లో AI ఎంపికను వాడండి. మొదటిసారి MiniLM కోసం సుమారు 38 MB అవసరం. బ్రౌజర్ మోడల్‌కు మరింత డేటా అవసరం కావచ్చు. AI ఈ పేజీలోని పంక్తులకు శీర్షికలు సూచిస్తుంది. పొరపాట్లు లేదా లోపాలు ఉండవచ్చు. ప్రతి సూచననూ అసలు పత్రంతో పోల్చండి. మీరే పంక్తులను ఎంచుకోవచ్చు.'],
+    ['వేరే నమూనాలో ఉన్న నోటీసుకు AI ఉపయోగపడుతుందా?', 'ముఖ్య వివరాల్లో AI ఎంపికను వాడండి. స్కాన్ చేసిన PDFలో MiniLM అన్ని పేజీల్లో ఎంచుకున్న ఇంగ్లీష్ పంక్తులను పరిశీలిస్తుంది. టెక్స్ట్ PDFలో ప్రస్తుత పేజీని మాత్రమే పరిశీలిస్తుంది. మొదటిసారి MiniLM కోసం సుమారు 38 MB అవసరం. బ్రౌజర్ మోడల్‌కు మరింత డేటా అవసరం కావచ్చు. పొరపాట్లు లేదా లోపాలు ఉండవచ్చు. ప్రతి సూచననూ అసలు పత్రంతో పోల్చండి. మీరే పంక్తులను ఎంచుకోవచ్చు.'],
     ['నా నోటీసు ఎక్కడ ఉంటుంది?', 'మీ బ్రౌజర్ ఈ పరికరంలోనే చదువుతుంది. రీడర్ నుంచి తొలగించడానికి PDF తొలగించండి బటన్ నొక్కండి లేదా పేజీ మళ్లీ తెరవండి. అసలు ఫైల్ మీ వద్దే ఉంటుంది. మీరు ఎంచుకున్న భాష మాత్రమే సేవ్ అవుతుంది.'],
     ['తెలుగులోకి మార్చితే ఏమవుతుంది?', 'మెనూలు, వివరణలు, నమూనా వివరాలు తెలుగులో కనిపిస్తాయి. పదాలను సరిచూడటానికి అసలు నోటీసు అదే భాషలో ఉంటుంది.'],
     ['విచారణ తేదీ మారిందో లేదో ఎలా తెలుసుకోవాలి?', 'మారిన విచారణ తేదీ నమూనాలో తేదీల క్రమాన్ని ఎంచుకొని రెండు నోటీసులనూ పోల్చండి. మీ కేసుకు సంబంధించి ఈకోర్ట్స్‌లో తాజా వివరాలు చూడండి. ఇక్కడ మార్పులు వాటంతట అవే కనిపించవు.'],

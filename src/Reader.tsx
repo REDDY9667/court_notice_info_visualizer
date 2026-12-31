@@ -4,7 +4,7 @@ import {
   Clock3, FileText, Hash, Info, Landmark, ListChecks, MapPin, Maximize2, Minus,
   Plus, TextSearch, UserRound, X,
 } from 'lucide-react'
-import { mergeSuggestions } from './assistant'
+import { localAI, mergeSuggestions } from './assistant'
 import { demoTelugu } from './demo'
 import { AssistantPanel } from './AssistantPanel'
 import { SourcePage } from './SourcePage'
@@ -62,6 +62,7 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
   const [page, setPage] = useState(active?.page ?? 0)
   const scan = notice.scans?.[page]
   const scanCount = Object.keys(notice.scans ?? {}).length
+  const batch = scanCount && localAI ? pages : undefined
   const first = active?.page === page ? scan?.[active.line]?.box : undefined
   const last = active?.through !== undefined ? scan?.[active.through]?.box : undefined
   const region = first && last ? { left: Math.min(first.left,last.left), top: first.top,
@@ -74,6 +75,7 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
   const review = facts.some(f => f.field === 'unclear')
   const rows = facts.map((fact, i) => ({ fact, i })).filter(({ fact }) =>
     !timeline || dateFields.has(fact.field))
+  if (batch && !timeline) rows.sort((a, b) => Number(!!b.fact.ai) - Number(!!a.fact.ai))
   const chronological = !!scanCount && timeline && rows.length > 0 && rows.every(r => r.fact.stamp !== undefined)
   if (chronological) rows.sort((a,b) => a.fact.stamp! - b.fact.stamp!)
   else if (timeline && pdf) rows.sort((a, b) => a.fact.page - b.fact.page || a.fact.line - b.fact.line)
@@ -92,6 +94,17 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
     panel.scrollTop = mark ? mark.getBoundingClientRect().top - panel.getBoundingClientRect().top
       + panel.scrollTop - panel.clientHeight * .4 : 0
   }, [page, selected, scanView, lang])
+  // A plot can be selected from outside the scrolling list, including on phones.
+  const factList = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const list = factList.current
+    if (!list || !scanCount) return
+    const row = list.querySelector('.fact[aria-pressed=true]')
+    if (!row) return
+    const top = row.getBoundingClientRect().top - list.getBoundingClientRect().top
+    const bottom = top + row.clientHeight
+    if (top < 0 || bottom > list.clientHeight) list.scrollTop += top - list.clientHeight * .33
+  }, [scanCount, selected, page, timeline])
   function addLabel() {
     const quote = pages[page]?.[lineIndex]
     if (!quote) return
@@ -158,12 +171,12 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
           if (!active || !dateFields.has(active.field)) choose(facts.findIndex(f => dateFields.has(f.field)))
         }}><CalendarClock size={18} />{t.dates}</button>
       </div>
-      <div className="fact-body">
+      <div ref={factList} className="fact-body">
         {pdf ? <p className="hint">{timeline ? chronological ? t.scanDates : t.pdfDates : notice.demo ? t.demoCredit : scanCount ? t.detailHint : t.pdfHint}</p> : <p className={review || changed ? 'warn' : 'hint'}>
           {review ? t.unclear : changed ? t.conflict : timeline ? t.dateHint : t.detailHint}
         </p>}
-        {pdf && !timeline && <AssistantPanel key={page} lang={lang} page={page}
-          demo={notice.demo} count={facts.filter(f => f.ai && f.page === page).length}
+        {pdf && !timeline && <AssistantPanel key={batch ? 'scan' : page} batch={batch} lang={lang} page={page}
+          demo={notice.demo} count={facts.filter(f => f.ai && (batch || f.page === page)).length}
           lines={pages[page] ?? []} add={addSuggestions}/>}
         <div className={timeline ? 'events' : ''}>
           {!rows.length && <p className="hint">{timeline ? t.none : t.noFields}</p>}
@@ -209,7 +222,7 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
         <a href="./fictional-summons.pdf" download>{t.demoFile}</a> : <span>{scan && scanView ? t.detailHint : t.addLine}</span>}
         <button onClick={() => { setRenderPage(true); modal.current?.showModal() }}>{t.viewPage}</button>
       </div>}
-      <div ref={source} className="paper-area" role="region" aria-label={pdf ? t.extracted : t.original} tabIndex={0}>
+      <div ref={source} className="paper-area" role="region" aria-label={pdf && !(scan && scanView) ? t.extracted : t.original} tabIndex={0}>
         {pdf && scan && scanView ? <SourcePage key={page} pdf={pdf} page={page} region={region}
           label={t.page + ' ' + (page + 1)} failure={t.renderError}/> : paper()}
       </div>

@@ -74,7 +74,16 @@ async function encode(session: InferenceSession, tokenizer: Tokenizer, lines: st
   return result
 }
 
-async function analyse(lines: string[], base: string) {
+async function analyse(lines: string[], base: string, scan: boolean) {
+  // Each worker handles just one request. Keep scan examples out of the text-PDF model.
+  if (scan) examples.push(
+    { field: 'request', text: 'Please give advance notice to the petitioner' },
+    { field: 'request', text: 'The applicant asks this court to issue prior notice' },
+    { field: 'request', text: 'Praying for prior notice before hearing the application' },
+    { field: 'counsel', text: 'Counsel for applicant' },
+    { field: 'counsel', text: 'Counsel for caveator' },
+    { field: 'counsel', text: 'Advocate for the respondent' },
+  )
   env.wasm.numThreads = 1
   env.wasm.wasmPaths = { wasm: new URL(wasm, self.location.href).href }
   async function asset(name: string) {
@@ -97,7 +106,7 @@ async function analyse(lines: string[], base: string) {
   return { labels }
 }
 
-self.onmessage = async ({ data }: MessageEvent<{ lines: string[], base: string }>) => {
-  try { self.postMessage(await analyse(data.lines, data.base)) }
+self.onmessage = async ({ data }: MessageEvent<{ lines: string[], base: string, scan: boolean }>) => {
+  try { self.postMessage(await analyse(data.lines, data.base, data.scan)) }
   catch { self.postMessage(null) }
 }

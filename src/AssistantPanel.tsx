@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { Sparkles } from 'lucide-react'
-import { availability, canAnalyse, classify, type Availability } from './assistant'
+import { availability, canAnalyse, classify, classifyScan, type Availability } from './assistant'
 import type { Language } from './copy'
 import type { Fact, Notice } from './notices'
 
 const messages = {
   en: {
+    scan: 'Analyse scanned pages with AI',
+    scanInfo: 'MiniLM checks selected English lines across pages on this device. About 38 MB on first use.',
+    scanLoading: 'Checking the document for additional details…',
+    scanFailed: 'AI could not finish. You can still check the recognised text and add labels.',
+    scanEnglish: 'AI suggestions need English text. Select a recognised line to add a label.',
     report: 'MiniLM suggested {n} labels. Check each one.',
     local: 'MiniLM · About 38 MB on first use · Page {page} only. Check each suggestion.',
     run: 'Suggest labels with AI', download: 'Download model & suggest labels',
@@ -19,6 +24,11 @@ const messages = {
     empty: 'No additional labels found. Check the original for other details.',
   },
   te: {
+    scan: 'AIతో స్కాన్ చేసిన పేజీలను పరిశీలించండి',
+    scanInfo: 'MiniLM అన్ని పేజీల్లో ఎంచుకున్న ఇంగ్లీష్ పంక్తులను ఈ పరికరంలోనే పరిశీలిస్తుంది. మొదటిసారి సుమారు 38 MB.',
+    scanLoading: 'అదనపు వివరాల కోసం పత్రాన్ని పరిశీలిస్తున్నాం…',
+    scanFailed: 'AI పరిశీలన పూర్తి కాలేదు. గుర్తించిన వచనాన్ని సరిచూసి మీరే శీర్షికలు జోడించవచ్చు.',
+    scanEnglish: 'AI సూచనలకు ఇంగ్లీష్ వచనం అవసరం. శీర్షిక జోడించడానికి గుర్తించిన పంక్తిని ఎంచుకోండి.',
     report: 'MiniLM ఇచ్చిన {n} సూచనలను సరిచూడండి.',
     local: 'MiniLM · మొదటిసారి సుమారు 38 MB · {page}వ పేజీకి మాత్రమే. సూచనలను సరిచూడండి.',
     run: 'AIతో శీర్షికలు సూచించండి', download: 'మోడల్ డౌన్‌లోడ్ చేసి శీర్షికలు సూచించండి',
@@ -33,24 +43,25 @@ const messages = {
   },
 }
 
-export function AssistantPanel({ lang, lines, page, demo, count, add }: {
+export function AssistantPanel({ lang, lines, page, demo, count, add, batch }: {
+  batch?: string[][]
   lang: Language, lines: string[], page: number, demo: Notice['demo'], count: number, add: (facts: Fact[]) => void
 }) {
-  const [ready, setReady] = useState<Availability | undefined>(demo ? 'local' : undefined)
+  const [ready, setReady] = useState<Availability | undefined>(demo || batch ? 'local' : undefined)
   const [state, setState] = useState<'idle' | 'loading' | 'done' | 'failed'>(demo === 'failed' ? 'failed' : 'idle')
   const current = useRef<AbortController | null>(null)
   const t = messages[lang]
   useEffect(() => {
-    if (!demo) void availability().then(setReady)
+    if (!demo && !batch) void availability().then(setReady)
     return () => current.current?.abort()
-  }, [demo])
+  }, [demo, batch])
   async function run() {
     if (!ready) return
     const work = new AbortController()
     current.current = work
     setState('loading')
     try {
-      const facts = await classify(lines, page, work.signal, ready)
+      const facts = batch ? await classifyScan(batch, work.signal) : await classify(lines, page, work.signal, ready)
       if (work.signal.aborted) return
       if (ready !== 'local') setReady('available')
       if (facts.length) add(facts)
@@ -59,18 +70,20 @@ export function AssistantPanel({ lang, lines, page, demo, count, add }: {
       if (!work.signal.aborted) setState('failed')
     }
   }
-  if (!ready || !lines.length) return null
+  if (!ready || (!batch && !lines.length)) return null
   const available = ready === 'available' || ready === 'local'
-  const reason = ready === 'unavailable' ? t.unavailable : !canAnalyse(lines) ? t.tooLong : ''
+  let reason = ready === 'unavailable' ? t.unavailable : ''
+  if (batch && !batch.some(rows => rows.some(text => /[a-z]{3,}/i.test(text)))) reason = t.scanEnglish
+  if (!batch && !canAnalyse(lines)) reason = t.tooLong
   if (demo && count) return <div className="assistant report" role="status">
     <Sparkles size={17}/>{t.report.replace('{n}', String(count))}
   </div>
   return <div className="assistant" aria-live="polite">
     {reason || (state === 'loading' ?
-      <><span>{t.loading}</span><button onClick={() => { current.current?.abort(); setState('idle') }}>{t.cancel}</button></>
-      : state === 'done' && count > 0 ? <span>{t.done}</span> : <>
-        <button onClick={run}><Sparkles size={16}/>{available ? t.run : t.download}</button>
-        <span>{state === 'failed' ? t.failed : state === 'done' ? t.empty :
+      <><span>{batch ? t.scanLoading : t.loading}</span><button onClick={() => { current.current?.abort(); setState('idle') }}>{t.cancel}</button></>
+      : (state === 'done' || batch) && count > 0 ? <span>{t.done}</span> : <>
+        <button onClick={run}><Sparkles size={16}/>{batch ? t.scan : available ? t.run : t.download}</button>
+        <span>{state === 'failed' ? batch ? t.scanFailed : t.failed : state === 'done' ? t.empty : batch ? t.scanInfo :
           available ? (ready === 'local' ? t.local : t.detail).replace('{page}', String(page + 1)) : t.size}</span>
       </>)}
   </div>
