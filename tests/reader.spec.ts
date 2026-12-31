@@ -65,3 +65,25 @@ test('all sample views fit without horizontal scrolling', async ({page}) => {
     }
   }
 })
+
+
+test('open the five extra summaries and their original wording using the keyboard', async ({page}) => {
+  await page.goto('/#reader')
+  const brief = page.locator('.brief')
+  const examples = [
+    ['explanation','వివరణ'], ['witness','సాక్షిగా'], ['documents','పత్రాలను'],
+    ['mediator','మధ్యవర్తితో'], ['Lok Adalat','లోక్ అదాలత్'],
+  ]
+  for (const [i, pair] of examples.entries()) {
+    await page.getByRole('combobox').selectOption(String(i+3))
+    await expect(brief).toContainText(pair[0]!)
+    await brief.locator('.sentence button').last().press('Enter')
+    const mark = await page.locator('.document mark').innerText()
+    await expect(brief.locator('blockquote')).toContainText(mark)
+    await page.locator('header [lang=te]').press('Enter')
+    await expect(brief).toContainText(pair[1]!)
+    await expect(page.locator('.document mark')).toHaveText(mark)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
+    await page.locator('header [lang=en]').press('Enter')
+  }
+})

@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { localAI, mergeSuggestions } from './assistant'
 import { demoTelugu } from './demo'
+import { Brief } from './Brief'
 import { AssistantPanel } from './AssistantPanel'
 import { SourcePage } from './SourcePage'
 import { copy, type Field, type Language } from './copy'
@@ -99,13 +100,13 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
   const factList = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const list = factList.current
-    if (!list || !scanCount) return
+    if (!list || !pdf) return
     const row = list.querySelector('.fact[aria-pressed=true]')
     if (!row) return
     const top = row.getBoundingClientRect().top - list.getBoundingClientRect().top
     const bottom = top + row.clientHeight
     if (top < 0 || bottom > list.clientHeight) list.scrollTop += top - list.clientHeight * .33
-  }, [scanCount, selected, page, timeline])
+  }, [pdf, selected, page, timeline])
   function addLabel() {
     const quote = pages[page]?.[lineIndex]
     if (!quote) return
@@ -151,6 +152,8 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
   return <div className={'reader-grid' + (pdf ? ' private' : '') + (notice.demo ? ' demo' : '')}>
     {notice.ocrFailed ? <p role="alert" className="warn partial">{t.errors.ocr}</p> :
       pdf && pages.some(lines => !lines.length) && <p role="alert" className="warn partial">{t.partial}</p>}
+    <Brief notice={notice} lang={lang} facts={facts} active={active?.page === page ? active : undefined}
+      select={fact => { setTimeline(false); choose(facts.indexOf(fact)) }}/>
     {!!scanCount && <div className="scan-overview">
       <div className="summary-line"><span><CheckCircle size={16}/>{t.scannedPages} · {scanCount} / {pages.length}</span>
         <span>{isCaveat ? t.caveatHint : t.scanHint}</span></div>

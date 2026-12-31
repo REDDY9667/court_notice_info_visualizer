@@ -88,6 +88,11 @@ async function browserLabels(lines: string[], signal: AbortSignal) {
   }
 }
 
+// Suppress directives where a qualification could reverse the apparent meaning.
+function qualified(text: string) {
+  return /\b(?:not|never|no|without|unless|if|except|cancelled|waived|exempt|needn't|don't)\b/i.test(text)
+}
+
 export async function classify(lines: string[], page: number, signal: AbortSignal, provider: Availability): Promise<Fact[]> {
   if (!canAnalyse(lines)) throw Error('Page too long')
   const result = provider === 'local' ? await localLabels(lines, signal) : await browserLabels(lines, signal)
@@ -100,6 +105,7 @@ export async function classify(lines: string[], page: number, signal: AbortSigna
     const line = item.line - 1
     const quote = lines[line]
     if (!quote || quote.length > 480 || used.has(line)) continue
+    if (item.field === 'instruction' && qualified(quote)) continue
     if (item.field === 'otherDate' && !/\d/.test(quote)) continue
     if (item.field === 'cnr' && !/\b[A-Z0-9]{16}\b/i.test(quote)) continue
     used.add(line)
@@ -113,7 +119,7 @@ export async function classify(lines: string[], page: number, signal: AbortSigna
 const scanEvidence = {
   request: /\b(?:prior|advance) notice\b/i,
   counsel: /^(?:counsel|advocate) for\b/i,
-  instruction: /^(?:please|kindly|you (?:must|are)|bring|carry|submit|produce|provide|attach)\b/i,
+  instruction: /^(?:please|kindly|you (?:must|are)|bring|carry|submit|produce|provide|attach|present|file|send|attend|appear|join)\b/i,
   room: /\b(?:courtroom|court room|hearing room|hall (?:no|number|\d))\b/i,
   case: /^(?:civil suit|appeal|case|petition|suit)\b.*\d/i,
   type: /^(?:civil summons|summons to|notice of hearing)\b/i,
@@ -134,8 +140,9 @@ export async function classifyScan(pages: string[][], signal: AbortSignal) {
     const entry = entries[label.line - 1]
     const field = label.field
     if (!entry || !scanEvidence[field].test(entry.quote)) continue
+    if ((field === 'instruction' || field === 'request') && qualified(entry.quote)) continue
     if (field === 'request' && (!/\b(?:request\w*|ask\w*|pray\w*|issue|give)\b/i.test(entry.quote)
-        || /\b(?:no|not|without|refused|denied)\b/i.test(entry.quote))) continue
+        || /\b(?:refused|denied)\b/i.test(entry.quote))) continue
     if (facts.some(f => f.quote === entry.quote)) continue
     const display = field === 'request' ? { en: 'Request for prior notice', te: 'ముందస్తు నోటీసు ఇవ్వాలని అభ్యర్థన' }
       : field === 'counsel' && /^counsel for (?:the )?caveator\.?$/i.test(entry.quote)

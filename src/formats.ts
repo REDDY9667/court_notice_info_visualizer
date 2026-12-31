@@ -51,10 +51,16 @@ const formats: Format[] = [
       'కేవియట్ దాఖలు చేసిన వ్యక్తి ముందుగా నోటీసు ఇవ్వాలని కోరారు.'),
   },
   {
+    heading: /^summons to appear$/i,
+    name: words('Summons to appear', 'హాజరు కావడానికి సమన్లు'),
+    meaning: words('This summons asks the person named to appear in court.',
+      'సమన్లలో పేరు ఉన్న వ్యక్తిని కోర్టుకు హాజరు కావాలని కోరారు.'),
+  },
+  {
     heading: /^(?:(?:civil )?summons(?: to (?:the )?(?:defendant|appear)| for (?:personal )?appearance)?|సివిల్ సమన్లు|ప్రతివాదికి సమన్లు)$/i,
     name: words('Summons', 'సమన్లు'),
-    meaning: words('The court has sent a summons. Check who is named and what the court asks them to do.',
-      'కోర్టు సమన్లు పంపింది. అందులో ఎవరి పేరు ఉందో, వారిని ఏం చేయమన్నారో చూడండి.'),
+    meaning: words('This is a summons. Check who is named and what the court asks them to do.',
+      'ఇవి కోర్టు సమన్లు. ఎవరి పేరు ఉందో, వారిని ఏం చేయమన్నారో చూడండి.'),
   },
   {
     heading: /^(?:hearing notice|notice of (?:a )?hearing|విచారణ నోటీసు)$/i,
@@ -87,8 +93,6 @@ function period(text: string) {
 export function extraDetail(text: string): Pick<Fact,'field'|'quote'|'display'|'stamp'> | undefined {
   if (text.length > 320) return
   const format = formatFor(text)
-  if (/^summons to appear$/i.test(text)) return { field: 'type', quote: text,
-    display: words(text, 'హాజరు కావడానికి సమన్లు') }
   if (format) return { field: 'type', quote: text, display: format.name }
   if (/^(?:O\.?\s*S|C\.?\s*C|Crl\.?\s*M\.?\s*P|W\.?\s*P|M\.?\s*V\.?\s*O\.?\s*P|F\.?\s*C\.?\s*O\.?\s*P)\.?\s*(?:No\.?\s*)?\d+\s*(?:\/|of)\s*\d{4}$/i.test(text)) {
     return { field: 'case', quote: text }
