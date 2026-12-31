@@ -24,7 +24,7 @@ export type Notice = {
   facts: Fact[]
 }
 
-export const dateFields = new Set<Field>(['filed', 'agreement', 'sale', 'deadline', 'issue', 'hearing', 'previous', 'revised', 'update', 'otherDate', 'unclear'])
+export const dateFields = new Set<Field>(['appearance', 'meeting', 'due', 'period', 'filed', 'agreement', 'sale', 'deadline', 'issue', 'hearing', 'previous', 'revised', 'update', 'otherDate', 'unclear'])
 
 const court = 'Civil Judge, Chandigarh'
 const reference = 'DEMO / 27 / 2027'

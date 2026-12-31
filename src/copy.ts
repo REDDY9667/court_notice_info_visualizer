@@ -41,6 +41,7 @@ const en = {
   plotTitle: 'Plot areas', plotUnit: 'sq yd', scanHint: 'Check every highlighted passage. Names and quotations stay in the original language.',
   caveatHint: 'A caveat asks for notice. A printed filing date does not confirm registration or a hearing.',
   labels: {
+    appearance: 'Appearance date', meeting: 'Session date', period: 'Time to reply', due: 'Reply by',
     seat: 'Court location', caveator: 'Caveator', respondent: 'Respondent', filed: 'Printed filing date',
     provision: 'Provision cited', plot: 'Plot area', sale: 'Transaction mentioned', agreement: 'Agreement mentioned',
     request: 'Request in the document', counsel: 'Counsel reference',
@@ -115,6 +116,7 @@ const te: typeof en = {
   plotTitle: 'ప్లాట్ల విస్తీర్ణం', plotUnit: 'చ. గజాలు', scanHint: 'గుర్తించిన ప్రతి భాగాన్ని సరిచూడండి. పేర్లు, మూల వాక్యాలు అసలు భాషలోనే ఉంటాయి.',
   caveatHint: 'కేవియట్‌లో నోటీసు ఇవ్వాలని కోరుతారు. ముద్రించిన దాఖలు తేదీతో కోర్టు నమోదు లేదా విచారణ నిర్ధారణ కాదు.',
   labels: {
+    appearance: 'హాజరు తేదీ', meeting: 'సమావేశ తేదీ', period: 'జవాబుకు గడువు', due: 'జవాబు ఇవ్వాల్సిన తేదీ',
     seat: 'కోర్టు ఉన్న ప్రాంతం', caveator: 'కేవియట్‌దారు', respondent: 'ప్రతివాది', filed: 'ముద్రించిన దాఖలు తేదీ',
     provision: 'పేర్కొన్న సెక్షన్', plot: 'ప్లాట్ విస్తీర్ణం', sale: 'పేర్కొన్న లావాదేవీ', agreement: 'పేర్కొన్న ఒప్పందం',
     request: 'పత్రంలో అభ్యర్థన', counsel: 'న్యాయవాది ప్రస్తావన',

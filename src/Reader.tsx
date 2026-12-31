@@ -12,6 +12,7 @@ import { copy, type Field, type Language } from './copy'
 import { dateFields, type Fact, type Notice } from './notices'
 
 const icons = {
+  appearance: CalendarDays, meeting: CalendarDays, period: Clock3, due: CalendarClock,
   seat: MapPin, caveator: UserRound, respondent: UserRound, provision: Landmark, filed: CalendarDays,
   plot: MapPin, agreement: FileText, sale: FileText, request: ListChecks, counsel: UserRound,
   type: FileText, cnr: Hash, parties: UserRound, deadline: Clock3,
@@ -41,7 +42,7 @@ function highlight(text: string, quote: string) {
 
 const template: Field[] = ['type', 'court', 'case', 'cnr', 'parties', 'recipient', 'hearing',
   'time', 'room', 'instruction', 'issue', 'deadline', 'otherDate', 'seat', 'caveator', 'respondent', 'provision', 'filed',
-  'plot', 'sale', 'agreement', 'request', 'counsel']
+  'plot', 'sale', 'agreement', 'request', 'counsel', 'appearance', 'meeting', 'due', 'period']
 
 export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
   const t = copy[lang]
@@ -79,7 +80,7 @@ export function Reader({ lang, notice }: { lang: Language, notice: Notice }) {
   const chronological = !!scanCount && timeline && rows.length > 0 && rows.every(r => r.fact.stamp !== undefined)
   if (chronological) rows.sort((a,b) => a.fact.stamp! - b.fact.stamp!)
   else if (timeline && pdf) rows.sort((a, b) => a.fact.page - b.fact.page || a.fact.line - b.fact.line)
-  if (timeline && changed) rows.sort((a, b) => {
+  if (timeline && changed && !pdf) rows.sort((a, b) => {
     const order = ['issue', 'update', 'previous', 'revised']
     return order.indexOf(a.fact.field) - order.indexOf(b.fact.field)
   })

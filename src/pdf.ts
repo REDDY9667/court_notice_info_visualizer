@@ -1,6 +1,7 @@
 import { getDocument, GlobalWorkerOptions, OPS } from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import type { Fact, Notice } from './notices'
+import { withFormats } from './formats'
 import { scanDetails } from './scanDetails'
 import type { Field } from './copy'
 import type { Progress, scanner, ScanLine } from './ocr'
@@ -115,7 +116,9 @@ export async function readPdf(file: File, signal: AbortSignal, progress?: (info:
     }
     if (pages.every(lines => !lines.length)) throw Error(failed ? 'ocr' : 'scanned')
     const printed = extract(pages)
-    const facts = Object.keys(scans).length ? scanDetails(pages, printed) : printed
+    const structured = Object.keys(scans).length || pages.some(rows => rows.some(text =>
+      /^(?:caveat\s+(?:no\b|petition)|[\u0c00-\u0c7f])/i.test(text)))
+    const facts = withFormats(pages, structured ? scanDetails(pages, printed) : printed)
     return { pages, pdf, facts, scans, ocrFailed: failed }
   } catch (error) {
     signal.removeEventListener('abort', release)

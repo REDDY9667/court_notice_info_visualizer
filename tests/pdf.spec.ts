@@ -192,3 +192,40 @@ test('MiniLM reads an unfamiliar document locally, cancels and retries', async (
   await expect(page.getByText(/TEST\/501|identity card/)).toHaveCount(0)
   expect(requests).toEqual([])
 })
+
+
+test('separate responses, appearances, sessions and changed dates from other references', async ({ page, browser }) => {
+  await page.goto('/')
+  const input = page.locator('input[type=file]')
+  const rows = page.locator('.fact')
+  const examples = [
+    ['SHOW CAUSE NOTICE\nO.S. No. 45 of 2031\nReply within 15 days of receipt of this notice.',
+      'Show-cause notice', '15 days of receipt', 'Time to reply'],
+    ['SUMMONS TO A WITNESS\nC.C.No. 10/2032\nYou are summoned to appear on 3 August 2032 at 10:30 am.',
+      'Witness summons', '3 August 2032', 'Appearance date'],
+    ['Summons to produce documents\nDate of appearance: 15-08-2033',
+      'Summons to produce documents', '15 August 2033', 'Appearance date'],
+    ['Notice for mediation\nDate of mediation: 16/09/2034', 'Mediation notice', '16 September 2034', 'Session date'],
+    ['National Lok Adalat Notice\nSession date: 17.10.2035', 'Lok Adalat notice', '17 October 2035', 'Session date'],
+    ['Notice to show cause\nSubmit a written reply by 1 April 2037.', 'Show-cause notice','1 April 2037','Reply by'],
+    ['Notice of adjournment\nPrevious hearing date: 16-11-2036\nHearing adjourned to 22-11-2036',
+      'Hearing change','22 November 2036','Revised hearing'],
+  ] as const
+  for (const [text, heading, value, label] of examples) {
+    await input.setInputFiles(await exampleFile(browser,[text]))
+    await expect(rows.first().locator('strong')).toHaveText(heading)
+    if (text.includes('O.S.')) await expect(rows).toHaveCount(3)
+    await page.locator('.switches button').last().press('Enter')
+    await expect(rows.last()).toContainText(label)
+    await expect(rows.last()).toContainText(value)
+    await rows.last().press('Enter')
+    const mark = await page.locator('.document mark').innerText()
+    expect(text.includes(mark)).toBe(true)
+    await page.locator('.workspace-head .clear').press('Enter')
+  }
+  await input.setInputFiles(await exampleFile(browser,[
+    'A previous witness summons was cancelled.\nSession date: 31 February 2030\nAttendance was not required.\nReply when convenient.',
+  ]))
+  await expect(page.locator('.private')).toBeVisible()
+  await expect(rows).toHaveCount(0)
+})
